@@ -1,0 +1,1629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5ed">
+<title>Human, allegedly. — Weird CAPTCHA showcase</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #232620;
+    background: #f7f5ed;
+    --ink: #232620;
+    --muted: #565b50;
+    --paper: #f7f5ed;
+    --card: #fffdf7;
+    --yellow: #f4ea72;
+    --line: #c9c9bc;
+    --mono: ui-monospace, "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+  body { margin: 0; }
+  a { color: inherit; }
+  button, input, select { font: inherit; }
+  button { color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid #5941d1; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  .wrap { width: min(100% - 48px, 1120px); margin-inline: auto; }
+  .top {
+    position: sticky;
+    z-index: 10;
+    top: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 64px; }
+  .wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 1rem; font-weight: 800; text-decoration: none; }
+  .logo { display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid var(--ink); border-radius: 4px; background: var(--yellow); font: 800 1.1rem/1 var(--mono); }
+  .navlinks { display: flex; gap: clamp(13px, 3vw, 35px); }
+  .navlinks a { color: var(--muted); font-size: .9rem; text-decoration: none; }
+  .navlinks a:hover, .end a:hover { text-decoration: underline; }
+  .counter {
+    display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 5px 10px;
+    border: 1px solid var(--line); border-radius: 99px; background: var(--card);
+    font: 700 .75rem/1 var(--mono); white-space: nowrap;
+  }
+  .counter::before { width: 7px; height: 7px; border-radius: 50%; background: #64854d; content: ""; }
+
+  .hero {
+    display: grid; grid-template-columns: 1.15fr .85fr; align-items: center;
+    gap: clamp(26px, 6vw, 85px); padding-block: clamp(46px, 7.6vw, 96px);
+    border-bottom: 1px solid var(--ink);
+  }
+  h1 { margin: 0; font-size: clamp(3.35rem, 8.7vw, 7.45rem); letter-spacing: -.09em; line-height: .9; }
+  h1 span { display: inline; background: linear-gradient(transparent 64%, var(--yellow) 64%, var(--yellow) 94%, transparent 94%); }
+  .intro { max-width: 410px; margin: 24px 0 21px; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
+  .action, .start-link, .choice, .answer, .reset, .tile, .pad, .direction {
+    border: 1px solid var(--ink); border-radius: 4px; background: var(--card); font-weight: 700;
+  }
+  .action, .start-link { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 14px; font-size: .875rem; }
+  .start-link, .action.primary { background: var(--ink); color: #fffef5; text-decoration: none; }
+  .start-link:hover, .action.primary:hover { background: #404638; }
+  .scanner {
+    position: relative; width: 100%; max-width: 465px; margin: 0;
+    border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden;
+    background: #e2e8d7; box-shadow: 7px 7px 0 var(--ink);
+  }
+  .scanner-bar { display: flex; align-items: center; gap: 6px; height: 35px; padding-inline: 11px; border-bottom: 1.5px solid var(--ink); background: #f9fae8; }
+  .scanner-bar i { width: 7px; height: 7px; border: 1px solid var(--ink); border-radius: 50%; }
+  .scanner-bar i:first-child { background: #f4ea72; }
+  .scanfield {
+    position: relative; display: grid; min-height: clamp(168px, 24vw, 274px); place-items: center;
+    background-image: linear-gradient(90deg, #63745127 1px, transparent 1px), linear-gradient(#63745127 1px, transparent 1px);
+    background-size: 17px 17px; background-position: center;
+  }
+  .scope { position: relative; display: grid; width: 57%; max-width: 234px; place-items: center; padding: 10px; }
+  .scope::before, .scope::after { position: absolute; inset: 0; border: 2px solid #2e3d25; pointer-events: none; content: ""; }
+  .scope::before { clip-path: polygon(0 0, 19% 0, 19% 16%, 81% 16%, 81% 0, 100% 0, 100% 100%, 81% 100%, 81% 84%, 19% 84%, 19% 100%, 0 100%); }
+  .scope::after { inset: 50% -9% auto; border: 0; border-top: 1px dashed #3c482f; opacity: .55; }
+  .scope canvas { width: 75%; aspect-ratio: 1; }
+  .scan-tag {
+    position: absolute; right: 8%; bottom: 11%; display: grid; width: clamp(39px, 8vw, 67px); aspect-ratio: 1;
+    place-items: center; transform: rotate(11deg); border: 1px solid var(--ink); border-radius: 6px;
+    background: var(--yellow); box-shadow: 3px 3px 0 var(--ink); font: 800 clamp(1.45rem, 3.6vw, 2.5rem)/1 var(--mono);
+  }
+
+  .collection { padding: clamp(34px, 5.8vw, 72px) 0 clamp(42px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 7px 20px; margin-bottom: 22px; }
+  .section-head h2 { margin: 0; font-size: clamp(2.1rem, 4.3vw, 3.65rem); letter-spacing: -.07em; line-height: .98; }
+  .section-head p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .test {
+    --stage: #ecebdc;
+    display: flex; flex-direction: column; min-width: 0;
+    border: 1px solid #b7b8a8; border-radius: 8px; overflow: clip; background: var(--card);
+  }
+  .mint { --stage: #e2ebdc; } .gold { --stage: #f3edc1; } .sky { --stage: #dce8f1; }
+  .lilac { --stage: #eae2f1; } .peach { --stage: #f2e2d7; } .rose { --stage: #f1dfe5; }
+  .test-head { min-height: 103px; padding: 17px 16px 12px; }
+  .test-head h3 { margin: 0 0 6px; font-size: 1.22rem; line-height: 1.14; letter-spacing: -.037em; }
+  .test-head p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+  .play {
+    display: grid; align-content: center; gap: 10px; flex: 1; min-height: 175px;
+    margin: 0 11px; padding: 12px; border: 1px solid #25272022; border-radius: 5px; background: var(--stage);
+  }
+  .test-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 53px; padding: 8px 13px; }
+  .feedback { font-size: .8rem; line-height: 1.25; }
+  .play button:disabled { opacity: .65; }
+  [data-mode="wrong"] .feedback { color: #8d302c; }
+  [data-mode="solved"] .feedback { color: #335e27; font-weight: 700; }
+  [data-mode="solved"] { border-color: #6e8a60; }
+  .reset { margin-left: auto; padding: 5px 9px; border-color: #d2d2c5; background: transparent; color: var(--muted); font-size: .75rem; }
+  .reset:hover, .action:not(.primary):hover, .answer:not(:disabled):hover,
+  .choice:not(:disabled):hover, .tile:not(:disabled):hover, .pad:not(:disabled):hover,
+  .direction:not(:disabled):hover { background: #f9f3b4; }
+  .answer { min-height: 36px; padding: 5px 10px; font-size: .8125rem; white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; }
+  .readout { min-height: 1em; text-align: center; font: 700 .78rem/1.2 var(--mono); }
+  .choices { display: grid; gap: 6px; }
+  .choice { display: block; width: 100%; min-height: 35px; padding: 7px 9px; text-align: left; font-size: .86rem; }
+  .choice[aria-pressed="true"], .tile[aria-pressed="true"] { background: #f4ea72; box-shadow: inset 0 0 0 1px var(--ink); }
+  input[type="text"] { width: 100%; min-width: 0; min-height: 36px; padding: 6px 8px; border: 1px solid var(--ink); border-radius: 4px; background: var(--card); }
+  input[type="range"] { width: 100%; margin: 0; accent-color: #3e5240; }
+  .typeform { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .pixel { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: min(100%, 190px); margin-inline: auto; }
+  .tile { display: grid; min-height: 43px; place-items: center; border-color: #858a79; }
+  .tile canvas { width: 37px; height: 32px; object-fit: contain; }
+  .ransom {
+    position: relative; display: flex; justify-content: center; gap: 3px; padding: 16px 2px 17px;
+    border: 1px dashed #987c60; background: repeating-linear-gradient(-12deg, #ffffff38 0 5px, transparent 5px 10px);
+    font: 900 clamp(1.09rem, 3vw, 1.8rem)/1 var(--mono);
+  }
+  .ransom b { display: grid; width: 1.1em; height: 1.3em; place-items: center; transform: rotate(var(--r)); background: #fff9e7; }
+  .ransom b:nth-child(even) { background: var(--ink); color: #fff9e7; }
+  .eyes { display: flex; justify-content: center; gap: 9px; }
+  .eye-choice { display: grid; gap: 7px; justify-items: center; padding: 8px 9px; font: 700 .8rem/1 var(--mono); }
+  .eye {
+    display: grid; width: 40px; height: 25px; place-items: center; border: 2px solid var(--ink); border-radius: 72% 72% 72% 72%; background: #fff;
+    transition: transform .07s linear;
+  }
+  .eye::before { width: 12px; height: 15px; border-radius: 50%; background: var(--ink); content: ""; }
+  .eye.closed { transform: scaleY(.16); }
+  .spotlight {
+    --beam: 0%;
+    position: relative; display: grid; min-height: 69px; place-items: center; overflow: hidden; border-radius: 4px;
+    background: radial-gradient(ellipse 130px 100px at var(--beam) 50%, #ffeb8d 4%, #f3d86c 27%, #31312f 83%);
+  }
+  .ink-word {
+    width: 100%; color: #26251e; text-align: center; font: 900 1.65rem/1 var(--mono); letter-spacing: .12em;
+    clip-path: inset(0 max(0%, calc(100% - var(--beam) - 18%)) 0 max(0%, calc(var(--beam) - 18%)));
+  }
+  .receipt {
+    width: min(100%, 164px); margin-inline: auto; padding: 10px; background: var(--card);
+    border: 1px dashed #8d8d7e; text-align: center; font: 700 .85rem/1.45 var(--mono);
+  }
+  .receipt span { display: block; transform: scaleX(-1); letter-spacing: .12em; }
+  .receipt strong { display: block; border-top: 1px dashed #8d8d7e; margin-top: 4px; padding-top: 4px; font-size: .76rem; }
+  .pattern { width: min(100%, 142px); margin-inline: auto; border-collapse: collapse; }
+  .pattern td { width: 33.3%; height: 33px; border: 1px solid #888d80; background: #fffdf7; text-align: center; font: 800 1.12rem/1 var(--mono); }
+  .pattern .blank { background: transparent; border: 1px dashed var(--ink); }
+  .signal { display: inline-flex; align-items: center; gap: 10px; justify-self: center; padding: 7px 13px; border: 1px solid var(--ink); border-radius: 4px; background: #fffdf7; font: 700 .78rem/1 var(--mono); }
+  .signal::before { width: 14px; height: 14px; border: 1px solid #413c35; border-radius: 50%; background: #a3413b; content: ""; }
+  .signal.go::before { background: #6bc55b; }
+  .soup-space { display: grid; min-height: 74px; place-items: center; overflow: hidden; }
+  .bowl {
+    position: relative; width: 122px; height: 49px; transform: rotate(var(--angle, -16deg)); overflow: hidden;
+    border: 2px solid var(--ink); border-radius: 5px 5px 47px 47px; background: #fcfcf1; box-shadow: 0 4px #25262024;
+  }
+  .bowl::before { position: absolute; inset: 11px -27px -36px; transform: rotate(var(--fluid, 16deg)); border-top: 2px solid #963e22; background: #ee9865; content: ""; }
+  .pads { display: flex; justify-content: center; gap: 8px; }
+  .pad { min-width: 64px; min-height: 48px; padding: 4px 10px; font: 800 1.15rem/1 var(--mono); }
+  .pad.lit { background: var(--yellow); box-shadow: inset 0 0 0 2px var(--ink); }
+  .meter { position: relative; height: 13px; overflow: hidden; border: 1px solid var(--ink); border-radius: 4px; background: #fffdf7; }
+  .meter::before { position: absolute; z-index: 1; inset: 0 15% 0 66%; border-inline: 1px solid #49693f; background: #79b76152; content: ""; }
+  .meter span { position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); background: #8c77ce; }
+  .hold { justify-self: center; touch-action: none; user-select: none; }
+  .hold.active { background: #4b4270; }
+  .ufos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .ufos label { display: grid; gap: 7px; justify-items: center; min-width: 0; }
+  .ufos canvas { width: 44px; height: 39px; object-fit: contain; }
+  .ufos select { width: 100%; min-height: 32px; padding: 2px; border: 1px solid var(--ink); border-radius: 3px; background: var(--card); font-size: .74rem; }
+  .maze-layout { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 17px); }
+  .maze { display: grid; flex: 0 1 130px; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 2px; border: 1px solid var(--ink); background: #65715e; }
+  .cell { display: grid; min-width: 0; aspect-ratio: 1; place-items: center; background: #f8f8eb; font: 800 .8rem/1 var(--mono); }
+  .cell.wall { background: #354038; }
+  .cell.exit { background: #e5ec91; }
+  .cell.player { background: #f4c66d; box-shadow: inset 0 0 0 2px var(--ink); }
+  .directions { display: grid; grid-template-columns: repeat(3, minmax(25px, 1fr)); gap: 3px; }
+  .direction { min-height: 30px; padding: 2px 4px; }
+  .direction:first-child { grid-column: 2; }
+  .direction:nth-child(2) { grid-column: 1; }
+  .mail { display: flex; gap: 7px; align-items: center; padding: 5px 7px; border: 1px solid #9c9887; border-radius: 3px; background: #fffdf7; font-size: .78rem; }
+  .mail input { flex: 0 0 auto; accent-color: #3e5240; }
+  .checks { display: flex; justify-content: center; gap: 6px; }
+  .checks label { display: grid; justify-items: center; gap: 4px; padding: 7px 9px; border: 1px solid #9c9887; border-radius: 4px; background: #fffdf7; font: 700 .76rem/1 var(--mono); }
+  .checks input { accent-color: #3e5240; }
+  .end { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 76px; font-size: .875rem; color: var(--muted); }
+  .end a { text-decoration: none; font-weight: 700; }
+
+  @media (max-width: 890px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 670px) {
+    .wrap { width: calc(100% - 32px); }
+    .navlinks { display: none; }
+    .hero { grid-template-columns: 1fr; gap: 28px; }
+    .scanner { max-width: 420px; }
+    .scanfield { min-height: 172px; }
+    .scope { width: min(53%, 177px); }
+  }
+  @media (max-width: 550px) {
+    .grid { grid-template-columns: 1fr; gap: 11px; }
+    .test-head { min-height: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .eye { transition: none; }
+  }
+
+  .hero-links { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+  .start-link.hard-jump { border-color: #b45953; background: transparent; color: #862c31; }
+  .start-link.hard-jump:hover { background: #f5e2d9; }
+  .navlinks .hard-link { color: #982d37; font-weight: 800; }
+  #judgment { border-bottom: 0; }
+
+  .hard {
+    position: relative;
+    background: radial-gradient(ellipse at 48% 0%, #85343c, transparent 38rem),
+      linear-gradient(#511f2b, #320f1b 42%, #180912 87%, #13070d);
+    color: #fff2ed;
+  }
+  .hard::before {
+    position: absolute; inset: -1px 0 auto; height: clamp(44px, 8vw, 104px);
+    background: linear-gradient(#f7f5ed 0 13%, #f5c0a7 49%, #e76561 78%, #9c2437 100%);
+    clip-path: polygon(0 0, 100% 0, 100% 24%, 96% 68%, 93% 27%, 89% 91%, 85% 33%, 82% 63%, 78% 21%, 74% 75%, 70% 30%, 66% 58%, 62% 18%, 58% 91%, 54% 32%, 50% 70%, 47% 24%, 42% 100%, 38% 40%, 34% 67%, 30% 20%, 26% 85%, 22% 32%, 19% 61%, 15% 26%, 11% 93%, 8% 44%, 5% 77%, 2% 29%, 0 43%);
+    content: "";
+  }
+  .hard-inner { padding-top: clamp(82px, 11.5vw, 157px); padding-bottom: clamp(28px, 5vw, 64px); }
+  .hard-head {
+    display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 18px 30px;
+    margin-bottom: 30px; padding-bottom: 24px; border-bottom: 1px solid #e18a8259;
+  }
+  .hard-head h2 { margin: 0; font-size: clamp(3.35rem, 9vw, 7.65rem); letter-spacing: -.09em; line-height: .84; }
+  .hard-head h2 span { color: #ff9a85; }
+  .hard-head p { margin: 0; max-width: 21rem; color: #ffded6; font-size: 1rem; line-height: 1.45; }
+  .hard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .hard-card {
+    --glow: #f6a090; --edge: #a96066; --surface: #532630; --well: #381a23;
+    border: 1px solid var(--edge); border-radius: 7px; background: var(--surface);
+    box-shadow: inset 3px 0 0 var(--glow);
+  }
+  .hard-card.vicious { --glow: #fc8f8a; --edge: #a64d5b; --surface: #401e2a; --well: #29141e; }
+  .hard-card.wicked { --glow: #ff7a81; --edge: #9d4455; --surface: #321724; --well: #220f19; }
+  .hard-card.impossible { --glow: #ff7679; --edge: #bd4b54; --surface: #290e1a; --well: #160911; }
+  .hard-card.wide { grid-column: 1 / -1; }
+  .hard-card .test-head { display: flex; flex-direction: column; gap: 8px; padding: 18px 17px 12px; }
+  .hard-title-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 10px; }
+  .hard-card .test-head h3 { margin: 0; font-size: 1.44rem; }
+  .hard-card .test-head p { color: #f1ccc5; }
+  .tier { color: var(--glow); font: 800 .68rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .hard-card .play { background: var(--well); border-color: #e9958e30; min-height: 184px; }
+  .hard-card :is(.answer, .reset, .choice, .direction, input[type="text"]) {
+    border-color: #cd7b7e72; background: #381923; color: #fff1ec;
+  }
+  .hard-card :is(.answer, .reset, .choice, .direction):not(:disabled):hover { background: #63303d; }
+  .hard-card input::placeholder { color: #e5b4af; }
+  .hard-card input[type="range"], .hard-card input[type="checkbox"] { accent-color: #fb8487; }
+  .hard-card :focus-visible { outline-color: #ffb49c; }
+  .hard-card[data-mode="wrong"] .feedback { color: #ffc0ad; }
+  .hard-card[data-mode="solved"] .feedback { color: #deeea9; }
+  .hard-card[data-mode="solved"] { border-color: #c5d489; box-shadow: inset 3px 0 #c5d489; }
+
+  .hell-readout { color: #ffd8cf; text-align: center; font: 700 .78rem/1.25 var(--mono); }
+  .afterimage-box {
+    display: grid; min-height: 70px; place-items: center; border: 1px dashed #d7757582;
+    background: repeating-linear-gradient(0deg, #271921 0 2px, #20131c 2px 5px);
+    color: #ffd9c1; font: 850 clamp(1rem, 3vw, 2rem)/1.12 var(--mono); letter-spacing: .09em; text-align: center;
+  }
+  .afterimage-box.revealed { background: #5b2c34; color: #ffeed2; }
+  .noise-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; width: min(100%, 364px); margin-inline: auto; }
+  .noise-tile {
+    position: relative; display: grid; min-height: 22px; place-items: center; padding: 0;
+    border: 1px solid #a07b802f; border-radius: 2px; background: #331d25;
+  }
+  .noise-tile:nth-child(3n) { background: #35232b; }
+  .noise-tile:not(:disabled):hover { border-color: #d7a1a5; }
+  .noise-tile::before {
+    width: 4px; height: 4px; border-radius: 50%; background: #f4bfb4;
+    transform: translate(var(--shift-x, 0px), var(--shift-y, 0px)); content: "";
+  }
+  .noise-tile.picked::before { background: #eaf4aa; }
+
+  .sort-grid, .stroop-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .sort-grid .answer { padding-inline: 2px; font-family: var(--mono); }
+  .logic-list { display: grid; gap: 5px; }
+  .logic-line {
+    display: flex; align-items: baseline; gap: 7px; padding: 5px 7px; border: 1px solid #be747c55;
+    border-radius: 3px; color: #fff1ea; font-size: .82rem;
+  }
+  .logic-line input { align-self: center; }
+  .logic-line b { flex: 0 0 1em; color: var(--glow); font-family: var(--mono); }
+  .stroop-word, .time-face { color: #ffd7ca; text-align: center; font: 850 clamp(1.6rem, 5vw, 2.7rem)/1.15 var(--mono); }
+  .stroop-word { min-height: 1.15em; }
+  .stroop-buttons .answer { padding-inline: 2px; }
+  .time-face { display: grid; min-height: 56px; place-items: center; font-variant-numeric: tabular-nums; }
+  .blind-maze { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(42%, 156px); gap: 2px; padding: 3px; border-radius: 3px; background: #632f3d; }
+  .blind-cell { display: grid; min-width: 0; aspect-ratio: 1; place-items: center; background: #311c26; color: #ffd8cf; font: 800 .62rem/1 var(--mono); }
+  .blind-cell.trail { background: #54303b; }
+  .blind-cell.runner { background: #ff947c; color: #381727; }
+  .blind-cell.goal { outline: 1px solid #d68582; outline-offset: -2px; }
+  .target-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; width: min(84%, 255px); margin-inline: auto; }
+  .target-cell { min-height: 27px; padding: 1px; border: 1px solid #b16a7485; border-radius: 3px; background: #2d1522; color: #32121d; }
+  .target-cell.live { border-color: #ffbab0; background: #ff8585; box-shadow: 0 0 10px #f96e7d69; font-weight: 900; }
+
+  .tower-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(4px, 2vw, 14px); width: min(100%, 580px); margin-inline: auto; }
+  .peg {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px;
+    min-width: 0; min-height: 132px; padding: 9px 4px 6px; border: 1px solid #a86671a3; border-radius: 4px;
+    background: #2e1622; color: #ffd8cf; font: 700 .72rem/1.2 var(--mono);
+  }
+  .peg:not(:disabled):hover, .peg[aria-pressed="true"] { border-color: #ff9d91; background: #4a2230; }
+  .peg::before { position: absolute; bottom: 29px; width: 3px; height: 86px; border-radius: 2px; background: #9d5560; content: ""; }
+  .peg > span { z-index: 1; }
+  .peg .disk { width: calc(24% + var(--disk) * 10%); height: 8px; border-radius: 2px; outline: 1px solid #2f1020; background: hsl(calc(351deg + var(--disk) * 4deg) 76% calc(74% - var(--disk) * 2%)); }
+  .peg .peg-label { display: block; width: 98%; margin-top: 2px; padding-top: 4px; border-top: 1px solid #a56a72; }
+  .final-slider { display: grid; gap: 12px; width: min(100%, 545px); margin: 6px auto; }
+  .number-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
+  .number-grid div { min-width: 0; padding: 10px 8px; border: 1px solid #9f525f; border-radius: 3px; background: #270e1b; }
+  .number-grid dt, .slider-ends { color: #efaba9; font: 750 .7rem/1.25 var(--mono); }
+  .number-grid dd { margin: 6px 0 0; color: #ffe8db; font: 850 clamp(.92rem, 3.6vw, 1.8rem)/1 var(--mono); letter-spacing: -.045em; }
+  .slider-ends { display: flex; justify-content: space-between; margin-top: -8px; }
+  .dark-footer { display: flow-root; border-top: 1px solid #743843; background: #13070d; }
+  .dark-footer .end { color: #e8abae; }
+
+  @media (max-width: 640px) {
+    .hard-grid { grid-template-columns: 1fr; gap: 12px; }
+    .hard-card .test-head { min-height: 0; }
+  }
+  @media (max-width: 350px) {
+    .sort-grid .answer, .stroop-buttons .answer { font-size: .72rem; }
+    .number-grid dd { font-size: .82rem; }
+  }
+
+</style>
+</head>
+<body id="top">
+<header class="top">
+  <div class="wrap nav">
+    <a class="wordmark" href="#top"><span class="logo" aria-hidden="true">?</span>Human, allegedly.</a>
+    <nav class="navlinks" aria-label="Test categories">
+      <a href="#observation">Observation</a>
+      <a href="#coordination">Coordination</a>
+      <a href="#judgment">Judgment</a>
+      <a class="hard-link" href="#hard-mode">Hard Mode</a>
+    </nav>
+    <output class="counter" id="score" aria-label="Challenges solved">0 / 28 solved</output>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <h1 id="hero-title">Prove you’re<br><span>human.</span></h1>
+      <p class="intro">Twenty-eight absurd CAPTCHA tests. Start by finding the pigeons. End by matching one integer on a slider with ninety billion positions.</p>
+      <div class="hero-links">
+        <a class="start-link" href="#observation">Start the tests</a>
+        <a class="start-link hard-jump" href="#hard-mode">Skip to Hard Mode</a>
+      </div>
+    </div>
+    <div class="scanner" role="img" aria-label="A pixel-art person inside a scanner, stamped with a question mark">
+      <div class="scanner-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="scanfield" aria-hidden="true">
+        <div class="scope"><canvas class="pixel" data-sprite="human"></canvas></div>
+        <span class="scan-tag">?</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="collection" id="observation" aria-labelledby="observation-title">
+    <div class="section-head"><h2 id="observation-title">Observation</h2><p>Count, read, and notice what looks off.</p></div>
+    <div class="grid"></div>
+  </section>
+  <section class="collection" id="coordination" aria-labelledby="coordination-title">
+    <div class="section-head"><h2 id="coordination-title">Coordination</h2><p>Keep a steady hand and a decent sense of timing.</p></div>
+    <div class="grid"></div>
+  </section>
+  <section class="collection" id="judgment" aria-labelledby="judgment-title">
+    <div class="section-head"><h2 id="judgment-title">Judgment</h2><p>Apply logic, office etiquette, and common sense.</p></div>
+    <div class="grid"></div>
+  </section>
+  <noscript><p>Enable JavaScript to play the challenges.</p></noscript>
+</div>
+  <section class="hard" id="hard-mode" aria-labelledby="hard-title">
+    <div class="wrap hard-inner">
+      <header class="hard-head">
+        <h2 id="hard-title">Hard <span>Mode.</span></h2>
+        <p>The first 18 were the warm-up. These ten start cruel and end at a slider with a sense of humor.</p>
+      </header>
+      <div class="grid hard-grid"></div>
+    </div>
+  </section>
+  <footer class="dark-footer">
+    <div class="wrap end"><span id="finish-message">Human status pending.</span><a href="#top">Back to top</a></div>
+  </footer>
+</main>
+<script>
+"use strict";
+
+const palette = {
+  k: "#344030", g: "#637985", l: "#a9bfbc", m: "#5d9d83", w: "#f8f4da",
+  y: "#e7b748", o: "#b8673a", p: "#8773a2", b: "#87acc5",
+};
+
+const sprites = {
+  human: [
+    ".....kkkkkk.....",
+    "....kkkkkkkk....",
+    "...kkkgkkkkkk...",
+    "...kkgggggkkk...",
+    "...kgggggggkk...",
+    "...kgkgggkgkk...",
+    "...kglggglgkk...",
+    "...kgggggggk....",
+    "....kgggggk.....",
+    ".....kkgkk......",
+    ".....kggk.......",
+    "...kkkggkkk.....",
+    "..kkllllllkk....",
+    ".kkllllllllkk...",
+    ".kllgllllgllk...",
+    ".kkkkkkkkkkkk...",
+  ],
+  pigeon: [
+    ".......gg...",
+    "......mgwo..",
+    "......mgg...",
+    "....lmmgg...",
+    "..glgllgk...",
+    ".gglglggk...",
+    "kkkggggk....",
+    "....o.o.....",
+  ],
+  duck: [
+    "......yy....",
+    ".....yywo...",
+    ".....yyyo...",
+    ".y..yyyy....",
+    ".yyywyyk....",
+    "..yyyyk.....",
+    "....oo......",
+  ],
+  crow: [
+    ".......kk...",
+    "......kwkk..",
+    "......kkk...",
+    "....kkkkk...",
+    "..kkkkkk....",
+    "kkkkkkk.....",
+    "....k.k.....",
+  ],
+  circle: [
+    "....kkkk....",
+    "..kkbbbbkk..",
+    ".kbbbbbbbbk.",
+    ".kbwwwwbbbk.",
+    ".kbbbbbbbbk.",
+    "..kkbbbbkk..",
+    "....kkkk....",
+  ],
+  triangle: [
+    ".....kk.....",
+    "....kppk....",
+    "...kppppk...",
+    "..kppwpppk..",
+    ".kppppppppk.",
+    "kkkkkkkkkkkk",
+  ],
+  diamond: [
+    ".....kk.....",
+    "....kyyk....",
+    "...kyyyyk...",
+    "..kyywwyyk..",
+    "...kyyyyk...",
+    "....kyyk....",
+    ".....kk.....",
+  ],
+};
+
+function drawSprite(canvas, name) {
+  const rows = sprites[name];
+  canvas.width = Math.max(...rows.map(row => row.length));
+  canvas.height = rows.length;
+  const drawing = canvas.getContext("2d");
+  rows.forEach((row, y) => {
+    [...row].forEach((pixel, x) => {
+      if (!palette[pixel]) return;
+      drawing.fillStyle = palette[pixel];
+      drawing.fillRect(x, y, 1, 1);
+    });
+  });
+}
+
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function button(text, className, onClick) {
+  const element = node("button", className, text);
+  element.type = "button";
+  if (onClick) element.addEventListener("click", onClick);
+  return element;
+}
+
+function art(name) {
+  const canvas = node("canvas", "pixel");
+  canvas.setAttribute("aria-hidden", "true");
+  drawSprite(canvas, name);
+  return canvas;
+}
+
+const solved = new Set();
+const score = document.querySelector("#score");
+const finishMessage = document.querySelector("#finish-message");
+let testCount = 0;
+
+function reportScore() {
+  score.textContent = solved.size + " / " + testCount + " solved";
+  finishMessage.textContent = solved.size === testCount
+    ? "All tests passed. Human, allegedly."
+    : "Human status pending.";
+}
+
+function addTest(section, title, instructions, color, mount, tier) {
+  testCount += 1;
+  const card = node("article", "test " + color);
+  const header = node("header", "test-head");
+  const heading = node("h3", "", title);
+  if (tier) {
+    const row = node("div", "hard-title-row");
+    row.append(heading, node("span", "tier", tier));
+    header.append(row);
+  } else {
+    header.append(heading);
+  }
+  header.append(node("p", "", instructions));
+  const play = node("div", "play");
+  const footer = node("footer", "test-foot");
+  const feedback = node("span", "feedback");
+  feedback.setAttribute("role", "status");
+  footer.append(feedback, button("Reset", "reset", reset));
+  card.append(header, play, footer);
+  document.querySelector("#" + section + " .grid").append(card);
+
+  let dispose;
+  function reset() {
+    dispose?.();
+    if (solved.delete(card)) reportScore();
+    feedback.textContent = "";
+    card.dataset.mode = "ready";
+    play.replaceChildren();
+
+    const timers = new Set();
+    const lifecycle = new AbortController();
+    dispose = () => {
+      lifecycle.abort();
+      for (const timer of timers) clearTimeout(timer);
+    };
+
+    mount({
+      play,
+      signal: lifecycle.signal,
+      later(callback, delay) {
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          callback();
+        }, delay);
+        timers.add(timer);
+      },
+      pass(message) {
+        if (solved.has(card)) return;
+        solved.add(card);
+        card.dataset.mode = "solved";
+        feedback.textContent = "✓ " + message;
+        for (const control of play.querySelectorAll("button, input, select")) control.disabled = true;
+        reportScore();
+      },
+      fail(message) {
+        card.dataset.mode = "wrong";
+        feedback.textContent = message;
+      },
+      clear() {
+        card.dataset.mode = "ready";
+        feedback.textContent = "";
+      },
+    });
+  }
+  reset();
+}
+
+function typedAnswer(game, expected, label) {
+  const form = node("form", "typeform");
+  const input = node("input");
+  input.type = "text";
+  input.placeholder = label;
+  input.setAttribute("aria-label", label);
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.maxLength = 24;
+  const submit = button("Verify", "answer");
+  submit.type = "submit";
+  form.append(input, submit);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (input.value.trim().toLowerCase() === expected) game.pass("Verified");
+    else game.fail("That’s a different word. Try again.");
+  });
+  game.play.append(form);
+  return { input, submit };
+}
+
+function choices(game, values, correct, message) {
+  const list = node("div", "choices");
+  values.forEach((value, index) => {
+    list.append(button(value, "choice", () => {
+      if (index === correct) game.pass(message);
+      else game.fail("That didn’t pass. Try another.");
+    }));
+  });
+  game.play.append(list);
+}
+
+addTest("observation", "Find the pigeons", "Select all the blue-gray pigeons. Leave the other birds alone.", "mint", game => {
+  const grid = node("div", "tiles");
+  const birds = ["pigeon", "duck", "crow", "crow", "pigeon", "duck", "duck", "pigeon", "crow"];
+  const tiles = birds.map((bird, index) => {
+    const tile = button("", "tile", () => {
+      tile.setAttribute("aria-pressed", String(tile.getAttribute("aria-pressed") !== "true"));
+    });
+    tile.setAttribute("aria-label", "Tile " + (index + 1) + ", " + bird);
+    tile.setAttribute("aria-pressed", "false");
+    tile.append(art(bird));
+    grid.append(tile);
+    return tile;
+  });
+  const controls = node("div", "controls");
+  controls.append(button("Verify birds", "answer", () => {
+    const correct = tiles.every((tile, index) => (tile.getAttribute("aria-pressed") === "true") === (birds[index] === "pigeon"));
+    if (correct) game.pass("Pigeons accounted for");
+    else game.fail("A pigeon is missing, or a decoy got in.");
+  }));
+  game.play.append(grid, controls);
+});
+
+addTest("observation", "Read the ransom note", "Read the cutout letters from left to right.", "peach", game => {
+  const note = node("div", "ransom");
+  const rotations = [-9, 5, -4, 10, -7];
+  [..."PLUTO"].forEach((letter, index) => {
+    const scrap = node("b", "", letter);
+    scrap.style.setProperty("--r", rotations[index] + "deg");
+    note.append(scrap);
+  });
+  game.play.append(note);
+  typedAnswer(game, "pluto", "Type the word");
+});
+
+addTest("observation", "The blink census", "Run the census, then choose the eye that blinks twice.", "lilac", game => {
+  const row = node("div", "eyes");
+  const eyes = [];
+  const picks = ["A", "B", "C"].map((letter, index) => {
+    const pick = button(letter, "choice eye-choice", () => {
+      if (index === 1) game.pass("Two blinks counted");
+      else game.fail("That eye blinked once.");
+    });
+    pick.disabled = true;
+    pick.setAttribute("aria-label", "Select eye " + letter);
+    const eye = node("span", "eye");
+    eye.setAttribute("aria-hidden", "true");
+    pick.prepend(eye);
+    row.append(pick);
+    eyes.push(eye);
+    return pick;
+  });
+  const controls = node("div", "controls");
+  const run = button("Run census", "answer", () => {
+    game.clear();
+    run.disabled = true;
+    picks.forEach(pick => { pick.disabled = true; });
+    run.textContent = "Watch the eyes…";
+    [[0, 350], [1, 690], [2, 1030], [1, 1380]].forEach(([index, time]) => {
+      game.later(() => eyes[index].classList.add("closed"), time);
+      game.later(() => eyes[index].classList.remove("closed"), time + 170);
+    });
+    game.later(() => {
+      run.textContent = "Run again";
+      run.disabled = false;
+      picks.forEach(pick => { pick.disabled = false; });
+    }, 1690);
+  });
+  controls.append(run);
+  game.play.append(row, controls);
+});
+
+addTest("observation", "Flashlight inspection", "Move the flashlight to uncover the hidden word.", "gold", game => {
+  const beam = node("div", "spotlight");
+  const word = node("span", "ink-word", "MOTH");
+  word.setAttribute("aria-hidden", "true");
+  beam.append(word);
+  const slider = node("input");
+  slider.type = "range";
+  slider.min = "0";
+  slider.max = "100";
+  slider.value = "0";
+  slider.setAttribute("aria-label", "Flashlight position");
+  slider.addEventListener("input", () => beam.style.setProperty("--beam", slider.value + "%"));
+  game.play.append(beam, slider);
+  typedAnswer(game, "moth", "Type the hidden word");
+});
+
+addTest("observation", "Reverse receipt", "Name the item on the mirrored receipt.", "sky", game => {
+  const receipt = node("div", "receipt");
+  receipt.append(node("span", "", "BEANS"), node("strong", "", "TOTAL · $0.07"));
+  game.play.append(receipt);
+  typedAnswer(game, "beans", "Type the item");
+});
+
+addTest("observation", "Pattern, interrupted", "Choose the shape that completes the last row.", "rose", game => {
+  const table = node("table", "pattern");
+  table.setAttribute("aria-label", "Pattern grid");
+  const body = node("tbody");
+  const names = { "△": "Triangle", "○": "Circle", "□": "Square", "?": "Missing shape" };
+  ["△○□", "○□△", "□△?"].forEach(row => {
+    const line = node("tr");
+    for (const symbol of row) {
+      const cell = node("td", symbol === "?" ? "blank" : "", symbol);
+      cell.setAttribute("aria-label", names[symbol]);
+      line.append(cell);
+    }
+    body.append(line);
+  });
+  table.append(body);
+  const controls = node("div", "controls");
+  ["△", "○", "□"].forEach(symbol => {
+    const pick = button(symbol, "answer", () => {
+      if (symbol === "○") game.pass("Pattern complete");
+      else game.fail("Each row needs one of each shape.");
+    });
+    pick.setAttribute("aria-label", names[symbol]);
+    controls.append(pick);
+  });
+  game.play.append(table, controls);
+});
+
+addTest("coordination", "Pigeon crossing", "Start the signal. Cross when it says WALK.", "mint", game => {
+  let runNumber = 0;
+  const light = node("div", "signal", "STOP");
+  light.setAttribute("role", "status");
+  const controls = node("div", "controls");
+  const cross = button("Cross now", "answer", () => {
+    if (light.classList.contains("go")) {
+      runNumber += 1;
+      game.pass("Safely across");
+    } else {
+      runNumber += 1;
+      stop();
+      game.fail("Too early. Start the signal again.");
+    }
+  });
+  cross.disabled = true;
+  const start = button("Start signal", "answer", () => {
+    game.clear();
+    const run = ++runNumber;
+    start.disabled = true;
+    cross.disabled = false;
+    game.later(() => {
+      if (run !== runNumber) return;
+      light.classList.add("go");
+      light.textContent = "WALK";
+    }, 1300);
+    game.later(() => {
+      if (run !== runNumber) return;
+      stop();
+      game.fail("The crossing closed. Try another signal.");
+    }, 3200);
+  });
+  function stop() {
+    light.classList.remove("go");
+    light.textContent = "STOP";
+    cross.disabled = true;
+    start.disabled = false;
+  }
+  controls.append(start, cross);
+  game.play.append(light, controls);
+});
+
+addTest("coordination", "Level the soup", "Tilt the bowl until the rim is level within 2°, then serve it.", "peach", game => {
+  const space = node("div", "soup-space");
+  const bowl = node("div", "bowl");
+  bowl.setAttribute("aria-hidden", "true");
+  space.append(bowl);
+  const slider = node("input");
+  slider.type = "range";
+  slider.min = "-23";
+  slider.max = "23";
+  slider.value = "-16";
+  slider.setAttribute("aria-label", "Bowl tilt in degrees");
+  const readout = node("output", "readout", "−16°");
+  slider.addEventListener("input", () => {
+    bowl.style.setProperty("--angle", slider.value + "deg");
+    bowl.style.setProperty("--fluid", -Number(slider.value) + "deg");
+    readout.textContent = slider.value.replace("-", "−") + "°";
+  });
+  const controls = node("div", "controls");
+  controls.append(readout, button("Serve soup", "answer", () => {
+    if (Math.abs(Number(slider.value)) <= 2) game.pass("Soup safely served");
+    else game.fail("Still tilted. Adjust the bowl.");
+  }));
+  game.play.append(space, slider, controls);
+});
+
+let audio;
+function enableSound() {
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audio ||= new Audio();
+    if (audio.state === "suspended") void audio.resume().catch(() => {});
+  } catch {
+    // The pads still indicate the pattern visually.
+  }
+}
+
+function knock(index) {
+  if (audio?.state !== "running") return;
+  const tone = audio.createOscillator();
+  const level = audio.createGain();
+  const time = audio.currentTime;
+  tone.frequency.value = index === 0 ? 230 : 380;
+  level.gain.setValueAtTime(.12, time);
+  level.gain.exponentialRampToValueAtTime(.001, time + .12);
+  tone.connect(level).connect(audio.destination);
+  tone.start(time);
+  tone.stop(time + .13);
+  tone.addEventListener("ended", () => { tone.disconnect(); level.disconnect(); }, { once: true });
+}
+
+addTest("coordination", "Password percussion", "Watch or listen to the four knocks, then repeat the pattern.", "lilac", game => {
+  const pattern = [0, 1, 1, 0];
+  let entered = 0;
+  let demonstration = false;
+  const area = node("div", "pads");
+  const progress = node("span", "readout", "4 knocks");
+  const pads = ["Left", "Right"].map((name, index) => {
+    const pad = button(name === "Left" ? "L" : "R", "pad", () => {
+      if (demonstration) return;
+      flash(index);
+      if (index !== pattern[entered]) {
+        entered = 0;
+        progress.textContent = "0 / 4";
+        game.fail("Wrong knock. Start the pattern over.");
+        return;
+      }
+      game.clear();
+      entered += 1;
+      progress.textContent = entered + " / 4";
+      if (entered === pattern.length) game.pass("Knock pattern matched");
+    });
+    pad.setAttribute("aria-label", name + " pad");
+    pad.disabled = true;
+    area.append(pad);
+    return pad;
+  });
+
+  const flashes = [0, 0];
+  function flash(index) {
+    const sequence = ++flashes[index];
+    knock(index);
+    pads[index].classList.add("lit");
+    game.later(() => {
+      if (flashes[index] === sequence) pads[index].classList.remove("lit");
+    }, 160);
+  }
+  const controls = node("div", "controls");
+  const replay = button("Play knocks", "answer", () => {
+    enableSound();
+    game.clear();
+    demonstration = true;
+    replay.disabled = true;
+    entered = 0;
+    progress.textContent = "Watch the pads";
+    pads.forEach(pad => { pad.disabled = true; });
+    pattern.forEach((index, position) => {
+      game.later(() => flash(index), 270 + 310 * position);
+    });
+    game.later(() => {
+      demonstration = false;
+      progress.textContent = "0 / 4";
+      replay.disabled = false;
+      pads.forEach(pad => { pad.disabled = false; });
+    }, 1480);
+  });
+  controls.append(replay, progress);
+  game.play.append(area, controls);
+});
+
+addTest("coordination", "Hold, please", "Hold the button, then release it inside the green zone.", "rose", game => {
+  const meter = node("div", "meter");
+  meter.setAttribute("aria-hidden", "true");
+  const fill = node("span");
+  meter.append(fill);
+  const hold = button("Hold to verify", "action primary hold");
+  let started;
+  let frame;
+  const duration = 2200;
+
+  function tick(now) {
+    fill.style.setProperty("--fill", Math.min(100, 100 * (now - started) / duration) + "%");
+    frame = requestAnimationFrame(tick);
+  }
+  function begin() {
+    if (started !== undefined || hold.disabled) return;
+    game.clear();
+    started = performance.now();
+    hold.classList.add("active");
+    frame = requestAnimationFrame(tick);
+  }
+  function stop() {
+    if (started === undefined) return null;
+    const fraction = (performance.now() - started) / duration;
+    started = undefined;
+    cancelAnimationFrame(frame);
+    hold.classList.remove("active");
+    return fraction;
+  }
+  function release() {
+    const fraction = stop();
+    if (fraction === null) return;
+    fill.style.setProperty("--fill", Math.min(100, 100 * fraction) + "%");
+    if (fraction >= .66 && fraction <= .85) game.pass("Precisely long enough");
+    else game.fail(fraction < .66 ? "Released too soon." : "Held too long.");
+  }
+  hold.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    hold.setPointerCapture(event.pointerId);
+    begin();
+  });
+  hold.addEventListener("pointerup", event => { if (event.isPrimary) release(); });
+  hold.addEventListener("pointercancel", stop);
+  hold.addEventListener("blur", stop);
+  function isHoldKey(event) { return event.key === " " || event.key === "Enter"; }
+  hold.addEventListener("keydown", event => {
+    if (!isHoldKey(event)) return;
+    event.preventDefault();
+    begin();
+  });
+  hold.addEventListener("keyup", event => {
+    if (!isHoldKey(event)) return;
+    event.preventDefault();
+    release();
+  });
+  game.signal.addEventListener("abort", stop, { once: true });
+  game.play.append(meter, hold);
+});
+
+addTest("coordination", "File the UFOs", "Assign each flying object to the bin that matches its outline.", "sky", game => {
+  const row = node("div", "ufos");
+  const forms = ["diamond", "circle", "triangle"];
+  const selectors = forms.map((name, index) => {
+    const label = node("label");
+    const select = node("select");
+    select.setAttribute("aria-label", "Bin for UFO " + (index + 1) + ", " + name + " outline");
+    for (const [value, text] of [["", "Select bin"], ["circle", "Circle"], ["triangle", "Triangle"], ["diamond", "Diamond"]]) {
+      const option = node("option", "", text);
+      option.value = value;
+      select.append(option);
+    }
+    label.append(art(name), select);
+    row.append(label);
+    return select;
+  });
+  const controls = node("div", "controls");
+  controls.append(button("File UFOs", "answer", () => {
+    if (selectors.every((element, index) => element.value === forms[index])) game.pass("UFOs filed");
+    else game.fail("Check the outline of each UFO.");
+  }));
+  game.play.append(row, controls);
+});
+
+addTest("coordination", "Escorted exit", "Guide the orange square to the exit. Use the buttons or focus the maze and press arrow keys.", "gold", game => {
+  const walls = new Set([2, 4, 6, 13, 15]);
+  const exit = 11;
+  let position = 0;
+  const area = node("div", "maze-layout");
+  const maze = node("div", "maze");
+  maze.tabIndex = 0;
+  maze.setAttribute("role", "group");
+  const cells = Array.from({ length: 16 }, (_, index) => {
+    const cell = node("span", "cell", index === exit ? "OUT" : "");
+    cell.classList.toggle("wall", walls.has(index));
+    cell.classList.toggle("exit", index === exit);
+    cell.setAttribute("aria-hidden", "true");
+    maze.append(cell);
+    return cell;
+  });
+  function render() {
+    cells[position].classList.add("player");
+    maze.setAttribute("aria-label", "Maze, row " + (Math.floor(position / 4) + 1) + ", column " + (position % 4 + 1));
+  }
+  function move(dx, dy) {
+    if (position === exit) return;
+    const x = position % 4 + dx;
+    const y = Math.floor(position / 4) + dy;
+    const next = y * 4 + x;
+    if (x < 0 || x > 3 || y < 0 || y > 3 || walls.has(next)) {
+      game.fail("That way is blocked.");
+      return;
+    }
+    game.clear();
+    cells[position].classList.remove("player");
+    position = next;
+    render();
+    if (position === exit) game.pass("You found the exit");
+  }
+  render();
+  const controls = node("div", "directions");
+  const directions = new Map([
+    ["ArrowUp", ["↑", "Move up", 0, -1]],
+    ["ArrowLeft", ["←", "Move left", -1, 0]],
+    ["ArrowDown", ["↓", "Move down", 0, 1]],
+    ["ArrowRight", ["→", "Move right", 1, 0]],
+  ]);
+  for (const [symbol, label, dx, dy] of directions.values()) {
+    const step = button(symbol, "direction", () => move(dx, dy));
+    step.setAttribute("aria-label", label);
+    controls.append(step);
+  }
+  maze.addEventListener("keydown", event => {
+    const direction = directions.get(event.key);
+    if (!direction) return;
+    event.preventDefault();
+    move(direction[2], direction[3]);
+  });
+  area.append(maze, controls);
+  game.play.append(area);
+});
+
+addTest("judgment", "Human translator", "Decode the office email phrase “Per my last email.”", "lilac", game => {
+  choices(game, [
+    "I have forgotten how email works.",
+    "Please read the email I already sent.",
+    "This will be my final email.",
+  ], 1, "Office dialect recognized");
+});
+
+addTest("judgment", "Categorical error", "Which of these can you hold only figuratively?", "gold", game => {
+  choices(game, ["A wet sock", "A pebble", "A grudge"], 2, "Figurative language detected");
+});
+
+addTest("judgment", "Inbox exorcism", "Flag every message asking you to send a password.", "peach", game => {
+  const messages = [
+    ["Mara: Lunch has moved to noon.", false],
+    ["IT Team: Reply with your password.", true],
+    ["Receipt: Your soup order is ready.", false],
+    ["Account: Email us your old password.", true],
+  ];
+  const inbox = node("div", "choices");
+  const options = messages.map(([text]) => {
+    const label = node("label", "mail");
+    const box = node("input");
+    box.type = "checkbox";
+    label.append(box, node("span", "", text));
+    inbox.append(label);
+    return box;
+  });
+  const controls = node("div", "controls");
+  controls.append(button("Flag selected", "answer", () => {
+    if (options.every((box, index) => box.checked === messages[index][1])) game.pass("Inbox exorcised");
+    else game.fail("Only flag the password requests.");
+  }));
+  game.play.append(inbox, controls);
+});
+
+addTest("judgment", "Logic at lunch", "Moth, Ghost and Pigeon each ordered a different item. Moth got the lamp. Ghost skipped the soup. Who got the soup?", "mint", game => {
+  choices(game, ["Moth", "Ghost", "Pigeon"], 2, "Pigeon gets the soup");
+});
+
+addTest("judgment", "Paradox desk", "Make this statement true. “Exactly one box is unchecked.”", "sky", game => {
+  const row = node("div", "checks");
+  const boxes = ["Box A", "Box B", "Box C"].map(name => {
+    const label = node("label", "", name);
+    const input = node("input");
+    input.type = "checkbox";
+    label.prepend(input);
+    row.append(label);
+    return input;
+  });
+  const controls = node("div", "controls");
+  controls.append(button("Check statement", "answer", () => {
+    if (boxes.filter(box => !box.checked).length === 1) game.pass("Statement is true");
+    else game.fail("Count the boxes that are still unchecked.");
+  }));
+  game.play.append(row, controls);
+});
+
+addTest("judgment", "The robot’s loophole", "The robot rejects any alibi containing the letter E. Which one gets through?", "rose", game => {
+  choices(game, ["I was asleep.", "I fed my cat.", "I was at lunch."], 2, "Alibi accepted");
+});
+
+function addHard(title, instructions, tier, mount) {
+  const wide = tier === "Impossible" ? " wide" : "";
+  addTest("hard-mode", title, instructions, "hard-card " + tier.toLowerCase() + wide, mount, tier);
+}
+
+function randomInt(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+function shuffle(values) {
+  const copy = [...values];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const other = randomInt(0, index);
+    [copy[index], copy[other]] = [copy[other], copy[index]];
+  }
+  return copy;
+}
+
+function countdown(game, display, deadline, label, expire) {
+  let active = true;
+  function refresh() {
+    if (!active) return;
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) {
+      expire();
+      return;
+    }
+    display.textContent = (remaining / 1000).toFixed(1) + "s · " + label();
+    game.later(refresh, Math.min(100, remaining));
+  }
+  refresh();
+  return () => { active = false; };
+}
+
+addHard("Afterimage", "You get 850 milliseconds to read eight characters. Then type them back.", "Cruel", game => {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const code = Array.from({ length: 8 }, () => alphabet[randomInt(0, alphabet.length - 1)]).join("");
+  const panel = node("div", "afterimage-box", "········");
+  const controls = node("div", "controls");
+  const reveal = button("Show once", "answer", () => {
+    reveal.disabled = true;
+    panel.classList.add("revealed");
+    panel.textContent = code;
+    game.later(() => {
+      panel.classList.remove("revealed");
+      panel.textContent = "········";
+      reveal.textContent = "Exposure spent";
+      input.disabled = false;
+      submit.disabled = false;
+      input.focus();
+    }, 850);
+  });
+  controls.append(reveal);
+  game.play.append(panel, controls);
+  const { input, submit } = typedAnswer(game, code.toLowerCase(), "Eight characters");
+  input.disabled = true;
+  submit.disabled = true;
+});
+
+addHard("The last pixel", "One dot is two pixels farther right than the others. A wrong guess moves it.", "Cruel", game => {
+  const grid = node("div", "noise-grid");
+  let answer = randomInt(0, 59);
+  const tiles = Array.from({ length: 60 }, (_, index) => {
+    const tile = button("", "noise-tile", () => {
+      if (index === answer) {
+        tile.classList.add("picked");
+        game.pass("You found the shifted dot");
+        return;
+      }
+      tiles[answer].style.removeProperty("--shift-x");
+      answer = (answer + randomInt(1, tiles.length - 1)) % tiles.length;
+      markAnswer();
+      game.fail("Different dot now. Look again.");
+    });
+    tile.style.setProperty("--shift-y", randomInt(-2, 2) + "px");
+    tile.setAttribute("aria-label", "Dot tile " + (index + 1));
+    grid.append(tile);
+    return tile;
+  });
+  function markAnswer() { tiles[answer].style.setProperty("--shift-x", "2px"); }
+  markAnswer();
+  game.play.append(grid);
+});
+
+addHard("Hostile sort", "Tap these eight decimals from largest to smallest in ten seconds. They move after every tap.", "Vicious", game => {
+  const ordered = [0.901, 0.198, 0.191, 0.1901, 0.19, 0.109, 0.099, -0.019];
+  let arrangement = shuffle(ordered);
+  let index = 0;
+  let deadline = 0;
+  let stopClock;
+  const status = node("span", "hell-readout", "8 decimals");
+  const grid = node("div", "sort-grid");
+  const slots = ordered.map((_, slot) => {
+    const tile = button("", "answer", () => {
+      if (performance.now() >= deadline) {
+        end("Time expired. The queue is back.");
+      } else if (arrangement[slot] !== ordered[index]) {
+        end("Wrong order. Back to the first decimal.");
+      } else {
+        index += 1;
+        if (index === ordered.length) {
+          stopClock();
+          status.textContent = "8 / 8 sorted";
+          game.pass("Sorted under pressure");
+          return;
+        }
+        arrangement = shuffle([...ordered.slice(index), ...Array(index).fill(null)]);
+        render(true);
+      }
+    });
+    grid.append(tile);
+    return tile;
+  });
+  function render(running) {
+    slots.forEach((tile, slot) => {
+      const value = arrangement[slot];
+      tile.textContent = value === null ? "·" : String(value);
+      tile.disabled = !running || value === null;
+    });
+  }
+  const controls = node("div", "controls");
+  const start = button("Start sorting", "answer", () => {
+    game.clear();
+    index = 0;
+    start.disabled = true;
+    arrangement = shuffle(ordered);
+    render(true);
+    deadline = performance.now() + 10000;
+    stopClock = countdown(game, status, deadline, () => index + " / 8", () => end("Time expired. The queue is back."));
+  });
+  function end(message) {
+    stopClock();
+    arrangement = shuffle(ordered);
+    render(false);
+    start.disabled = false;
+    status.textContent = "8 decimals";
+    game.fail(message);
+  }
+  render(false);
+  controls.append(start, status);
+  game.play.append(grid, controls);
+});
+
+addHard("Checkbox tribunal", "Check each box whose statement is true. All five claims refer to the same final set of checks.", "Vicious", game => {
+  const claims = [
+    "D is unchecked.",
+    "Exactly one of A and E is checked.",
+    "Exactly three boxes are checked.",
+    "E is checked and B is unchecked.",
+    "C is unchecked.",
+  ];
+  const list = node("div", "logic-list");
+  const boxes = claims.map((claim, index) => {
+    const label = node("label", "logic-line");
+    const tick = node("input");
+    tick.type = "checkbox";
+    label.append(tick, node("b", "", "ABCDE"[index]), node("span", "", claim));
+    list.append(label);
+    return tick;
+  });
+  const controls = node("div", "controls");
+  controls.append(button("Submit verdict", "answer", () => {
+    const [a, b, c, d, e] = boxes.map(box => box.checked);
+    const truths = [!d, a !== e, [a, b, c, d, e].filter(Boolean).length === 3, e && !b, !c];
+    if (boxes.every((box, index) => box.checked === truths[index])) game.pass("The verdict is consistent");
+    else game.fail("At least one check contradicts its claim.");
+  }));
+  game.play.append(list, controls);
+});
+
+addHard("Stroop sprint", "Pick the ink color, ignoring the word. Ten correct in nine seconds. One mistake ends the round.", "Vicious", game => {
+  const inks = [["RED", "#ff8187"], ["BLUE", "#8ebcff"], ["GREEN", "#bfe18c"], ["YELLOW", "#ffe184"]];
+  let target = -1;
+  let correct = 0;
+  let deadline = 0;
+  let stopClock;
+  const word = node("div", "stroop-word", "—");
+  const status = node("span", "hell-readout", "0 / 10");
+  const grid = node("div", "stroop-buttons");
+  const options = inks.map(([name], index) => {
+    const pick = button(name, "answer", () => {
+      if (performance.now() >= deadline) {
+        end("You ran out of time.");
+      } else if (index !== target) {
+        end("Wrong ink. The count is back to zero.");
+      } else {
+        correct += 1;
+        if (correct === 10) {
+          stopClock();
+          status.textContent = "10 / 10";
+          game.pass("Ten inks matched");
+          return;
+        }
+        nextWord();
+      }
+    });
+    pick.disabled = true;
+    grid.append(pick);
+    return pick;
+  });
+  function nextWord() {
+    target = target === -1 ? randomInt(0, 3) : (target + randomInt(1, 3)) % 4;
+    const decoy = (target + randomInt(1, 3)) % 4;
+    word.textContent = inks[decoy][0];
+    word.style.color = inks[target][1];
+  }
+  const controls = node("div", "controls");
+  const start = button("Start sprint", "answer", () => {
+    game.clear();
+    correct = 0;
+    target = -1;
+    deadline = performance.now() + 9000;
+    start.disabled = true;
+    options.forEach(option => { option.disabled = false; });
+    nextWord();
+    stopClock = countdown(game, status, deadline, () => correct + " / 10", () => end("You ran out of time."));
+  });
+  function end(message) {
+    stopClock();
+    word.textContent = "—";
+    word.style.color = "";
+    status.textContent = correct + " / 10";
+    start.disabled = false;
+    options.forEach(option => { option.disabled = true; });
+    game.fail(message);
+  }
+  controls.append(start, status);
+  game.play.append(word, grid, controls);
+});
+
+addHard("Dead air", "Stop at 6.500 seconds, within 35 milliseconds. The clock vanishes after the first 1.5 seconds.", "Wicked", game => {
+  let started = null;
+  const clock = node("div", "time-face", "0.000 s");
+  const controls = node("div", "controls");
+  const stop = button("Stop clock", "answer", () => {
+    if (started === null) return;
+    const elapsed = performance.now() - started;
+    clock.textContent = (elapsed / 1000).toFixed(3) + " s";
+    started = null;
+    stop.disabled = true;
+    if (Math.abs(elapsed - 6500) <= 35) {
+      game.pass("Exactly close enough");
+    } else {
+      start.disabled = false;
+      const offset = Math.round(Math.abs(elapsed - 6500));
+      game.fail(offset + " ms " + (elapsed < 6500 ? "early." : "late."));
+    }
+  });
+  stop.disabled = true;
+  const start = button("Start clock", "answer", () => {
+    game.clear();
+    start.disabled = true;
+    stop.disabled = false;
+    const attempt = performance.now();
+    started = attempt;
+    function refresh() {
+      if (started !== attempt) return;
+      const elapsed = performance.now() - attempt;
+      if (elapsed >= 1500) {
+        clock.textContent = "—.——— s";
+        return;
+      }
+      clock.textContent = (elapsed / 1000).toFixed(3) + " s";
+      game.later(refresh, 33);
+    }
+    refresh();
+  });
+  controls.append(start, stop);
+  game.play.append(clock, controls);
+});
+
+addHard("The unseen maze", "Reach the exit through invisible corridors. Hit a wall and you go straight back to the start.", "Wicked", game => {
+  const route = [0, 1, 2, 8, 14, 13, 12, 18, 24, 25, 26, 27, 21, 15, 16, 17, 23, 29, 35];
+  let step = 0;
+  const area = node("div", "maze-layout");
+  const maze = node("div", "blind-maze");
+  maze.tabIndex = 0;
+  maze.setAttribute("role", "group");
+  const cells = Array.from({ length: 36 }, (_, index) => {
+    const cell = node("span", "blind-cell", index === 35 ? "×" : "");
+    if (index === 35) cell.classList.add("goal");
+    cell.setAttribute("aria-hidden", "true");
+    maze.append(cell);
+    return cell;
+  });
+  const trail = new Set();
+  function render() {
+    const position = route[step];
+    cells.forEach((cell, index) => {
+      cell.classList.toggle("runner", position === index);
+      cell.classList.toggle("trail", trail.has(index));
+    });
+    maze.setAttribute("aria-label", "Unseen maze, row " + (Math.floor(position / 6) + 1) + ", column " + (position % 6 + 1) + ". Use arrow keys to move.");
+  }
+  function move(dx, dy) {
+    if (step === route.length - 1) return;
+    const position = route[step];
+    const x = position % 6 + dx;
+    const y = Math.floor(position / 6) + dy;
+    const next = y * 6 + x;
+    if (x >= 0 && x < 6 && y >= 0 && y < 6 && next === route[step + 1]) {
+      trail.add(position);
+      step += 1;
+      game.clear();
+      render();
+      if (step === route.length - 1) game.pass("You escaped the invisible maze");
+      return;
+    }
+    if (step > 0 && next === route[step - 1] && x >= 0 && x < 6 && y >= 0 && y < 6) {
+      step -= 1;
+      trail.delete(next);
+      render();
+      return;
+    }
+    step = 0;
+    trail.clear();
+    render();
+    game.fail("You hit a wall. Back to the start.");
+  }
+  render();
+  const controls = node("div", "directions");
+  const moves = new Map([
+    ["ArrowUp", ["↑", "Move up", 0, -1]],
+    ["ArrowLeft", ["←", "Move left", -1, 0]],
+    ["ArrowDown", ["↓", "Move down", 0, 1]],
+    ["ArrowRight", ["→", "Move right", 1, 0]],
+  ]);
+  for (const [glyph, label, dx, dy] of moves.values()) {
+    const control = button(glyph, "direction", () => move(dx, dy));
+    control.setAttribute("aria-label", label);
+    controls.append(control);
+  }
+  maze.addEventListener("keydown", event => {
+    const direction = moves.get(event.key);
+    if (!direction) return;
+    event.preventDefault();
+    move(direction[2], direction[3]);
+  });
+  area.append(maze, controls);
+  game.play.append(area);
+});
+
+addHard("Eviction notice", "Catch seven targets in a row. Every target gives you 50 ms less than the last. A blank hit ends the run.", "Wicked", game => {
+  const grid = node("div", "target-grid");
+  const status = node("span", "hell-readout", "0 / 7");
+  let active = -1;
+  let caught = 0;
+  let deadline = 0;
+  let generation = 0;
+  const cells = Array.from({ length: 20 }, (_, index) => {
+    const tile = button("", "target-cell", () => {
+      if (index !== active || performance.now() >= deadline) {
+        end("You missed. Start the chase again.");
+        return;
+      }
+      caught += 1;
+      status.textContent = caught + " / 7";
+      if (caught === 7) {
+        generation += 1;
+        game.pass("All seven caught");
+      } else {
+        spawn();
+      }
+    });
+    tile.disabled = true;
+    tile.setAttribute("aria-label", "Target slot " + (index + 1));
+    grid.append(tile);
+    return tile;
+  });
+  function repaint() {
+    cells.forEach((tile, index) => {
+      const live = index === active;
+      tile.classList.toggle("live", live);
+      tile.textContent = live ? "◆" : "";
+      tile.disabled = active === -1;
+      tile.setAttribute("aria-label", "Target slot " + (index + 1) + (live ? ", active" : ""));
+    });
+  }
+  function spawn() {
+    active = active === -1 ? randomInt(0, cells.length - 1) : (active + randomInt(1, cells.length - 1)) % cells.length;
+    const duration = 820 - 50 * caught;
+    deadline = performance.now() + duration;
+    repaint();
+    const token = ++generation;
+    game.later(() => {
+      if (token === generation) end("Time ran out. Start the chase again.");
+    }, duration);
+  }
+  function end(message) {
+    generation += 1;
+    active = -1;
+    repaint();
+    start.disabled = false;
+    game.fail(message);
+  }
+  const controls = node("div", "controls");
+  const start = button("Begin chase", "answer", () => {
+    game.clear();
+    start.disabled = true;
+    caught = 0;
+    status.textContent = "0 / 7";
+    spawn();
+  });
+  controls.append(start, status);
+  game.play.append(grid, controls);
+});
+
+addHard("The 127-move sentence", "Move seven disks from A to C in 127 moves or fewer. Select a source peg, then a destination. Putting a larger disk on a smaller one resets the stack.", "Impossible", game => {
+  const grid = node("div", "tower-grid");
+  const status = node("span", "hell-readout", "0 / 127 moves");
+  let stacks;
+  let selected;
+  let count;
+  const pegs = ["A", "B", "C"].map((name, index) => {
+    const peg = button("", "peg", () => tap(index));
+    grid.append(peg);
+    return peg;
+  });
+  function initial() {
+    stacks = [[7, 6, 5, 4, 3, 2, 1], [], []];
+    selected = -1;
+    count = 0;
+    render();
+  }
+  function render() {
+    pegs.forEach((peg, index) => {
+      const pile = stacks[index];
+      const label = "ABC"[index];
+      peg.replaceChildren();
+      for (const size of [...pile].reverse()) {
+        const disk = node("span", "disk");
+        disk.setAttribute("aria-hidden", "true");
+        disk.style.setProperty("--disk", size);
+        peg.append(disk);
+      }
+      peg.append(node("span", "peg-label", "PEG " + label));
+      peg.setAttribute("aria-pressed", String(index === selected));
+      peg.setAttribute("aria-label", "Peg " + label + ", " + (pile.length ? pile.length + " disks, top size " + pile.at(-1) : "empty"));
+    });
+    status.textContent = count + " / 127 moves";
+  }
+  function tap(index) {
+    const pile = stacks[index];
+    if (selected === -1 || index === selected) {
+      if (index === selected) selected = -1;
+      else if (pile.length) selected = index;
+      render();
+      return;
+    }
+    const source = stacks[selected];
+    if (pile.length && source.at(-1) > pile.at(-1)) {
+      initial();
+      game.fail("Larger disk on a smaller one. All moves erased.");
+      return;
+    }
+    game.clear();
+    pile.push(source.pop());
+    selected = -1;
+    count += 1;
+    render();
+    if (stacks[2].length === 7) {
+      game.pass("Sentence served");
+    } else if (count === 127) {
+      initial();
+      game.fail("The move budget is gone. The stack is back.");
+    }
+  }
+  initial();
+  game.play.append(grid, status);
+});
+
+addHard("The 90-billion-point slider", "Match the target integer exactly using the slider. Close enough is a different number.", "Impossible", game => {
+  const minimum = 10000000000;
+  const maximum = 100000000000;
+  const target = randomInt(minimum, maximum);
+  const formatted = new Intl.NumberFormat("en-US");
+  const stage = node("div", "final-slider");
+  const numbers = node("dl", "number-grid");
+  const targetBox = node("div");
+  const currentBox = node("div");
+  const current = node("dd");
+  targetBox.append(node("dt", "", "TARGET"), node("dd", "", formatted.format(target)));
+  currentBox.append(node("dt", "", "SLIDER"), current);
+  numbers.append(targetBox, currentBox);
+  const slider = node("input");
+  slider.type = "range";
+  slider.min = String(minimum);
+  slider.max = String(maximum);
+  slider.step = "1";
+  slider.value = String((minimum + maximum) / 2);
+  slider.setAttribute("aria-label", "Exact integer between 10 and 100 billion");
+  function update() {
+    current.textContent = formatted.format(Number(slider.value));
+    slider.setAttribute("aria-valuetext", current.textContent);
+  }
+  slider.addEventListener("input", update);
+  update();
+  const scale = node("div", "slider-ends");
+  scale.append(node("span", "", "10B"), node("span", "", "100B"));
+  const controls = node("div", "controls");
+  controls.append(button("Verify integer", "answer", () => {
+    const gap = Math.abs(Number(slider.value) - target);
+    if (gap === 0) game.pass("Exact. The slider has no further objections.");
+    else game.fail("Off by " + formatted.format(gap) + ". Exact match required.");
+  }));
+  stage.append(numbers, slider, scale, controls);
+  game.play.append(stage);
+});
+
+drawSprite(document.querySelector(".scope canvas"), "human");
+reportScore();
+</script>
+</body>
+</html>
