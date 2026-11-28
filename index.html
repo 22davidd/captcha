@@ -1584,40 +1584,76 @@ addHard("The 127-move sentence", "Move seven disks from A to C in 127 moves or f
   game.play.append(grid, status);
 });
 
-addHard("The 90-billion-point slider", "Match the target integer exactly using the slider. Close enough is a different number.", "Impossible", game => {
-  const minimum = 10000000000;
-  const maximum = 100000000000;
-  const target = randomInt(minimum, maximum);
+addHard("The 40-digit slider", "Find the slider position that matches every digit of the target.", "Impossible", game => {
+  const digitCount = 40;
+  const maximum = 1_000_000;
+  const values = new Map();
   const formatted = new Intl.NumberFormat("en-US");
+
+  function valueAt(position) {
+    const slot = Number(position);
+
+    if (!values.has(slot)) {
+      const first = randomInt(1, 9);
+      const rest = Array.from(
+        { length: digitCount - 1 },
+        () => randomInt(0, 9)
+      ).join("");
+
+      values.set(slot, BigInt(`${first}${rest}`));
+    }
+
+    return values.get(slot);
+  }
+
+  const target = valueAt(randomInt(0, maximum));
+
   const stage = node("div", "final-slider");
   const numbers = node("dl", "number-grid");
+  numbers.style.overflowWrap = "anywhere";
+
   const targetBox = node("div");
   const currentBox = node("div");
   const current = node("dd");
-  targetBox.append(node("dt", "", "TARGET"), node("dd", "", formatted.format(target)));
+
+  targetBox.append(
+    node("dt", "", "TARGET"),
+    node("dd", "", formatted.format(target))
+  );
   currentBox.append(node("dt", "", "SLIDER"), current);
   numbers.append(targetBox, currentBox);
+
   const slider = node("input");
   slider.type = "range";
-  slider.min = String(minimum);
+  slider.min = "0";
   slider.max = String(maximum);
   slider.step = "1";
-  slider.value = String((minimum + maximum) / 2);
-  slider.setAttribute("aria-label", "Exact integer between 10 and 100 billion");
+  slider.value = String(maximum / 2);
+  slider.setAttribute("aria-label", "Slider for matching the target integer");
+
   function update() {
-    current.textContent = formatted.format(Number(slider.value));
+    current.textContent = formatted.format(valueAt(slider.value));
     slider.setAttribute("aria-valuetext", current.textContent);
   }
+
   slider.addEventListener("input", update);
   update();
+
   const scale = node("div", "slider-ends");
-  scale.append(node("span", "", "10B"), node("span", "", "100B"));
+  scale.append(node("span", "", "0"), node("span", "", "1M"));
+
   const controls = node("div", "controls");
   controls.append(button("Verify integer", "answer", () => {
-    const gap = Math.abs(Number(slider.value) - target);
-    if (gap === 0) game.pass("Exact. The slider has no further objections.");
-    else game.fail("Off by " + formatted.format(gap) + ". Exact match required.");
+    const difference = valueAt(slider.value) - target;
+    const gap = difference < 0n ? -difference : difference;
+
+    if (gap === 0n) {
+      game.pass("Exact. The slider has no further objections.");
+    } else {
+      game.fail("Off by " + formatted.format(gap) + ". Exact match required.");
+    }
   }));
+
   stage.append(numbers, slider, scale, controls);
   game.play.append(stage);
 });
