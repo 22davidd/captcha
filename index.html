@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5ed">
+<title>Human, allegedly. — Weird CAPTCHA showcase</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #232620;
+    background: #f7f5ed;
+    --ink: #232620;
+    --muted: #565b50;
+    --paper: #f7f5ed;
+    --card: #fffdf7;
+    --yellow: #f4ea72;
+    --line: #c9c9bc;
+    --mono: ui-monospace, "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+  body { margin: 0; }
+  a { color: inherit; }
+  button, input, select { font: inherit; }
+  button { color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid #5941d1; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  .wrap { width: min(100% - 48px, 1120px); margin-inline: auto; }
+  .top {
+    position: sticky;
+    z-index: 10;
+    top: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 64px; }
+  .wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 1rem; font-weight: 800; text-decoration: none; }
+  .logo { display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid var(--ink); border-radius: 4px; background: var(--yellow); font: 800 1.1rem/1 var(--mono); }
+  .navlinks { display: flex; gap: clamp(13px, 3vw, 35px); }
+  .navlinks a { color: var(--muted); font-size: .9rem; text-decoration: none; }
+  .navlinks a:hover, .end a:hover { text-decoration: underline; }
+  .counter {
+    display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 5px 10px;
+    border: 1px solid var(--line); border-radius: 99px; background: var(--card);
+    font: 700 .75rem/1 var(--mono); white-space: nowrap;
+  }
+  .counter::before { width: 7px; height: 7px; border-radius: 50%; background: #64854d; content: ""; }
+
+  .hero {
+    display: grid; grid-template-columns: 1.15fr .85fr; align-items: center;
+    gap: clamp(26px, 6vw, 85px); padding-block: clamp(46px, 7.6vw, 96px);
+    border-bottom: 1px solid var(--ink);
+  }
+  h1 { margin: 0; font-size: clamp(3.35rem, 8.7vw, 7.45rem); letter-spacing: -.09em; line-height: .9; }
+  h1 span { display: inline; background: linear-gradient(transparent 64%, var(--yellow) 64%, var(--yellow) 94%, transparent 94%); }
+  .intro { max-width: 410px; margin: 24px 0 21px; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
+  .action, .start-link, .choice, .answer, .reset, .tile, .pad, .direction {
+    border: 1px solid var(--ink); border-radius: 4px; background: var(--card); font-weight: 700;
+  }
+  .action, .start-link { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 14px; font-size: .875rem; }
+  .start-link, .action.primary { background: var(--ink); color: #fffef5; text-decoration: none; }
+  .start-link:hover, .action.primary:hover { background: #404638; }
+  .scanner {
+    position: relative; width: 100%; max-width: 465px; margin: 0;
+    border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden;
+    background: #e2e8d7; box-shadow: 7px 7px 0 var(--ink);
+  }
+  .scanner-bar { display: flex; align-items: center; gap: 6px; height: 35px; padding-inline: 11px; border-bottom: 1.5px solid var(--ink); background: #f9fae8; }
+  .scanner-bar i { width: 7px; height: 7px; border: 1px solid var(--ink); border-radius: 50%; }
+  .scanner-bar i:first-child { background: #f4ea72; }
+  .scanfield {
+    position: relative; display: grid; min-height: clamp(168px, 24vw, 274px); place-items: center;
+    background-image: linear-gradient(90deg, #63745127 1px, transparent 1px), linear-gradient(#63745127 1px, transparent 1px);
+    background-size: 17px 17px; background-position: center;
+  }
+  .scope { position: relative; display: grid; width: 57%; max-width: 234px; place-items: center; padding: 10px; }
+  .scope::before, .scope::after { position: absolute; inset: 0; border: 2px solid #2e3d25; pointer-events: none; content: ""; }
+  .scope::before { clip-path: polygon(0 0, 19% 0, 19% 16%, 81% 16%, 81% 0, 100% 0, 100% 100%, 81% 100%, 81% 84%, 19% 84%, 19% 100%, 0 100%); }
+  .scope::after { inset: 50% -9% auto; border: 0; border-top: 1px dashed #3c482f; opacity: .55; }
+  .scope canvas { width: 75%; aspect-ratio: 1; }
+  .scan-tag {
+    position: absolute; right: 8%; bottom: 11%; display: grid; width: clamp(39px, 8vw, 67px); aspect-ratio: 1;
+    place-items: center; transform: rotate(11deg); border: 1px solid var(--ink); border-radius: 6px;
+    background: var(--yellow); box-shadow: 3px 3px 0 var(--ink); font: 800 clamp(1.45rem, 3.6vw, 2.5rem)/1 var(--mono);
+  }
+
+  .collection { padding: clamp(34px, 5.8vw, 72px) 0 clamp(42px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 7px 20px; margin-bottom: 22px; }
+  .section-head h2 { margin: 0; font-size: clamp(2.1rem, 4.3vw, 3.65rem); letter-spacing: -.07em; line-height: .98; }
+  .section-head p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .test {
+    --stage: #ecebdc;
+    display: flex; flex-direction: column; min-width: 0;
+    border: 1px solid #b7b8a8; border-radius: 8px; overflow: clip; background: var(--card);
+  }
+  .mint { --stage: #e2ebdc; } .gold { --stage: #f3edc1; } .sky { --stage: #dce8f1; }
+  .lilac { --stage: #eae2f1; } .peach { --stage: #f2e2d7; } .rose { --stage: #f1dfe5; }
+  .test-head { min-height: 103px; padding: 17px 16px 12px; }
+  .test-head h3 { margin: 0 0 6px; font-size: 1.22rem; line-height: 1.14; letter-spacing: -.037em; }
+  .test-head p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+  .play {
+    display: grid; align-content: center; gap: 10px; flex: 1; min-height: 175px;
+    margin: 0 11px; padding: 12px; border: 1px solid #25272022; border-radius: 5px; background: var(--stage);
+  }
+  .test-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 53px; padding: 8px 13px; }
+  .feedback { font-size: .8rem; line-height: 1.25; }
+  .play button:disabled { opacity: .65; }
+  [data-mode="wrong"] .feedback { color: #8d302c; }
+  [data-mode="solved"] .feedback { color: #335e27; font-weight: 700; }
+  [data-mode="solved"] { border-color: #6e8a60; }
+  .reset { margin-left: auto; padding: 5px 9px; border-color: #d2d2c5; background: transparent; color: var(--muted); font-size: .75rem; }
+  .reset:hover, .action:not(.primary):hover, .answer:not(:disabled):hover,
+  .choice:not(:disabled):hover, .tile:not(:disabled):hover, .pad:not(:disabled):hover,
+  .direction:not(:disabled):hover { background: #f9f3b4; }
+  .answer { min-height: 36px; padding: 5px 10px; font-size: .8125rem; white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; }
+  .readout { min-height: 1em; text-align: center; font: 700 .78rem/1.2 var(--mono); }
+  .choices { display: grid; gap: 6px; }
+  .choice { display: block; width: 100%; min-height: 35px; padding: 7px 9px; text-align: left; font-size: .86rem; }
+  .choice[aria-pressed="true"], .tile[aria-pressed="true"] { background: #f4ea72; box-shadow: inset 0 0 0 1px var(--ink); }
+  input[type="text"] { width: 100%; min-width: 0; min-height: 36px; padding: 6px 8px; border: 1px solid var(--ink); border-radius: 4px; background: var(--card); }
+  input[type="range"] { width: 100%; margin: 0; accent-color: #3e5240; }
+  .typeform { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .pixel { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: min(100%, 190px); margin-inline: auto; }
+  .tile { display: grid; min-height: 43px; place-items: center; border-color: #858a79; }
+  .tile canvas { width: 37px; height: 32px; object-fit: contain; }
+  .ransom {
+    position: relative; display: flex; justify-content: center; gap: 3px; padding: 16px 2px 17px;
+    border: 1px dashed #987c60; background: repeating-linear-gradient(-12deg, #ffffff38 0 5px, transparent 5px 10px);
+    font: 900 clamp(1.09rem, 3vw, 1.8rem)/1 var(--mono);
+  }
+  .ransom b { display: grid; width: 1.1em; height: 1.3em; place-items: center; transform: rotate(var(--r)); background: #fff9e7; }
+  .ransom b:nth-child(even) { background: var(--ink); color: #fff9e7; }
+  .eyes { display: flex; justify-content: center; gap: 9px; }
+  .eye-choice { display: grid; gap: 7px; justify-items: center; padding: 8px 9px; font: 700 .8rem/1 var(--mono); }
+  .eye {
+    display: grid; width: 40px; height: 25px; place-items: center; border: 2px solid var(--ink); border-radius: 72% 72% 72% 72%; background: #fff;
+    transition: transform .07s linear;
+  }
+  .eye::before { width: 12px; height: 15px; border-radius: 50%; background: var(--ink); content: ""; }
+  .eye.closed { transform: scaleY(.16); }
+  .spotlight {
+    --beam: 0%;
+    position: relative; display: grid; min-height: 69px; place-items: center; overflow: hidden; border-radius: 4px;
+    background: radial-gradient(ellipse 130px 100px at var(--beam) 50%, #ffeb8d 4%, #f3d86c 27%, #31312f 83%);
+  }
+  .ink-word {
+    width: 100%; color: #26251e; text-align: center; font: 900 1.65rem/1 var(--mono); letter-spacing: .12em;
+    clip-path: inset(0 max(0%, calc(100% - var(--beam) - 18%)) 0 max(0%, calc(var(--beam) - 18%)));
+  }
+  .receipt {
+    width: min(100%, 164px); margin-inline: auto; padding: 10px; background: var(--card);
+    border: 1px dashed #8d8d7e; text-align: center; font: 700 .85rem/1.45 var(--mono);
+  }
+  .receipt span { display: block; transform: scaleX(-1); letter-spacing: .12em; }
+  .receipt strong { display: block; border-top: 1px dashed #8d8d7e; margin-top: 4px; padding-top: 4px; font-size: .76rem; }
+  .pattern { width: min(100%, 142px); margin-inline: auto; border-collapse: collapse; }
+  .pattern td { width: 33.3%; height: 33px; border: 1px solid #888d80; background: #fffdf7; text-align: center; font: 800 1.12rem/1 var(--mono); }
+  .pattern .blank { background: transparent; border: 1px dashed var(--ink); }
+  .signal { display: inline-flex; align-items: center; gap: 10px; justify-self: center; padding: 7px 13px; border: 1px solid var(--ink); border-radius: 4px; background: #fffdf7; font: 700 .78rem/1 var(--mono); }
+  .signal::before { width: 14px; height: 14px; border: 1px solid #413c35; border-radius: 50%; background: #a3413b; content: ""; }
+  .signal.go::before { background: #6bc55b; }
+  .soup-space { display: grid; min-height: 74px; place-items: center; overflow: hidden; }
+  .bowl {
+    position: relative; width: 122px; height: 49px; transform: rotate(var(--angle, -16deg)); overflow: hidden;
+    border: 2px solid var(--ink); border-radius: 5px 5px 47px 47px; background: #fcfcf1; box-shadow: 0 4px #25262024;
+  }
+  .bowl::before { position: absolute; inset: 11px -27px -36px; transform: rotate(var(--fluid, 16deg)); border-top: 2px solid #963e22; background: #ee9865; content: ""; }
+  .pads { display: flex; justify-content: center; gap: 8px; }
+  .pad { min-width: 64px; min-height: 48px; padding: 4px 10px; font: 800 1.15rem/1 var(--mono); }
+  .pad.lit { background: var(--yellow); box-shadow: inset 0 0 0 2px var(--ink); }
+  .meter { position: relative; height: 13px; overflow: hidden; border: 1px solid var(--ink); border-radius: 4px; background: #fffdf7; }
+  .meter::before { position: absolute; z-index: 1; inset: 0 15% 0 66%; border-inline: 1px solid #49693f; background: #79b76152; content: ""; }
+  .meter span { position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); background: #8c77ce; }
+  .hold { justify-self: center; touch-action: none; user-select: none; }
+  .hold.active { background: #4b4270; }
+  .ufos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .ufos label { display: grid; gap: 7px; justify-items: center; min-width: 0; }
+  .ufos canvas { width: 44px; height: 39px; object-fit: contain; }
+  .ufos select { width: 100%; min-height: 32px; padding: 2px; border: 1px solid var(--ink); border-radius: 3px; background: var(--card); font-size: .74rem; }
+  .maze-layout { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 17px); }
+  .maze { display: grid; flex: 0 1 130px; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 2px; border: 1px solid var(--ink); background: #65715e; }
+  .cell { display: grid; min-width: 0; aspect-ratio: 1; place-items: center; background: #f8f8eb; font: 800 .8rem/1 var(--mono); }
+  .cell.wall { background: #354038; }
+  .cell.exit { background: #e5ec91; }
+  .cell.player { background: #f4c66d; box-shadow: inset 0 0 0 2px var(--ink); }
+  .directions { display: grid; grid-template-columns: repeat(3, minmax(25px, 1fr)); gap: 3px; }
+  .direction { min-height: 30px; padding: 2px 4px; }
+  .direction:first-child { grid-column: 2; }
+  .direction:nth-child(2) { grid-column: 1; }
+  .mail { display: flex; gap: 7px; align-items: center; padding: 5px 7px; border: 1px solid #9c9887; border-radius: 3px; background: #fffdf7; font-size: .78rem; }
+  .mail input { flex: 0 0 auto; accent-color: #3e5240; }
+  .checks { display: flex; justify-content: center; gap: 6px; }
+  .checks label { display: grid; justify-items: center; gap: 4px; padding: 7px 9px; border: 1px solid #9c9887; border-radius: 4px; background: #fffdf7; font: 700 .76rem/1 var(--mono); }
+  .checks input { accent-color: #3e5240; }
+  .end { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 76px; font-size: .875rem; color: var(--muted); }
+  .end a { text-decoration: none; font-weight: 700; }
+
+  @media (max-width: 890px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 670px) {
+    .wrap { width: calc(100% - 32px); }
+    .navlinks { display: none; }
+    .hero { grid-template-columns: 1fr; gap: 28px; }
+    .scanner { max-width: 420px; }
+    .scanfield { min-height: 172px; }
+    .scope { width: min(53%, 177px); }
+  }
+  @media (max-width: 550px) {
+    .grid { grid-template-columns: 1fr; gap: 11px; }
+    .test-head { min-height: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .eye { transition: none; }
+  }
+</style>
+</head>
+<body id="top">
+<header class="top">
+  <div class="wrap nav">
+    <a class="wordmark" href="#top"><span class="logo" aria-hidden="true">?</span>Human, allegedly.</a>
+    <nav class="navlinks" aria-label="Test categories">
+      <a href="#observation">Observation</a>
+      <a href="#coordination">Coordination</a>
+      <a href="#judgment">Judgment</a>
+    </nav>
+    <output class="counter" id="score" aria-label="Challenges solved">0 / 18 solved</output>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <h1 id="hero-title">Prove you’re<br><span>human.</span></h1>
+      <p class="intro">Eighteen absurd CAPTCHA tests. Find the pigeons, level a bowl of soup, and convince a computer you understand passive aggression.</p>
+      <a class="start-link" href="#observation">Start the tests</a>
+    </div>
+    <div class="scanner" role="img" aria-label="A pixel-art person inside a scanner, stamped with a question mark">
+      <div class="scanner-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="scanfield" aria-hidden="true">
+        <div class="scope"><canvas class="pixel" data-sprite="human"></canvas></div>
+        <span class="scan-tag">?</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="collection" id="observation" aria-labelledby="observation-title">
+    <div class="section-head"><h2 id="observation-title">Observation</h2><p>Count, read, and notice what looks off.</p></div>
+    <div class="grid"></div>
+  </section>
+  <section class="collection" id="coordination" aria-labelledby="coordination-title">
+    <div class="section-head"><h2 id="coordination-title">Coordination</h2><p>Keep a steady hand and a decent sense of timing.</p></div>
+    <div class="grid"></div>
+  </section>
+  <section class="collection" id="judgment" aria-labelledby="judgment-title">
+    <div class="section-head"><h2 id="judgment-title">Judgment</h2><p>Apply logic, office etiquette, and common sense.</p></div>
+    <div class="grid"></div>
+  </section>
+  <noscript><p>Enable JavaScript to play the challenges.</p></noscript>
+  <footer class="end"><span id="finish-message">Human status pending.</span><a href="#top">Back to top</a></footer>
+</main>
+<script>
+"use strict";
+
+const palette = {
+  k: "#344030", g: "#637985", l: "#a9bfbc", m: "#5d9d83", w: "#f8f4da",
+  y: "#e7b748", o: "#b8673a", p: "#8773a2", b: "#87acc5",
+};
+
+const sprites = {
+  human: [
+    ".....kkkkkk.....",
+    "....kkkkkkkk....",
+    "...kkkgkkkkkk...",
+    "...kkgggggkkk...",
+    "...kgggggggkk...",
+    "...kgkgggkgkk...",
+    "...kglggglgkk...",
+    "...kgggggggk....",
+    "....kgggggk.....",
+    ".....kkgkk......",
+    ".....kggk.......",
+    "...kkkggkkk.....",
+    "..kkllllllkk....",
+    ".kkllllllllkk...",
+    ".kllgllllgllk...",
+    ".kkkkkkkkkkkk...",
+  ],
+  pigeon: [
+    ".......gg...",
+    "......mgwo..",
+    "......mgg...",
+    "....lmmgg...",
+    "..glgllgk...",
+    ".gglglggk...",
+    "kkkggggk....",
+    "....o.o.....",
+  ],
+  duck: [
+    "......yy....",
+    ".....yywo...",
+    ".....yyyo...",
+    ".y..yyyy....",
+    ".yyywyyk....",
+    "..yyyyk.....",
+    "....oo......",
+  ],
+  crow: [
+    ".......kk...",
+    "......kwkk..",
+    "......kkk...",
+    "....kkkkk...",
+    "..kkkkkk....",
+    "kkkkkkk.....",
+    "....k.k.....",
+  ],
+  circle: [
+    "....kkkk....",
+    "..kkbbbbkk..",
+    ".kbbbbbbbbk.",
+    ".kbwwwwbbbk.",
+    ".kbbbbbbbbk.",
+    "..kkbbbbkk..",
+    "....kkkk....",
+  ],
+  triangle: [
+    ".....kk.....",
+    "....kppk....",
+    "...kppppk...",
+    "..kppwpppk..",
+    ".kppppppppk.",
+    "kkkkkkkkkkkk",
+  ],
+  diamond: [
+    ".....kk.....",
+    "....kyyk....",
+    "...kyyyyk...",
+    "..kyywwyyk..",
+    "...kyyyyk...",
+    "....kyyk....",
+    ".....kk.....",
+  ],
+};
+
+function drawSprite(canvas, name) {
+  const rows = sprites[name];
+  canvas.width = Math.max(...rows.map(row => row.length));
+  canvas.height = rows.length;
+  const drawing = canvas.getContext("2d");
+  rows.forEach((row, y) => {
+    [...row].forEach((pixel, x) => {
+      if (!palette[pixel]) return;
+      drawing.fillStyle = palette[pixel];
+      drawing.fillRect(x, y, 1, 1);
+    });
+  });
+}
+
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function button(text, className, onClick) {
+  const element = node("button", className, text);
+  element.type = "button";
+  if (onClick) element.addEventListener("click", onClick);
+  return element;
+}
+
+function art(name) {
+  const canvas = node("canvas", "pixel");
+  canvas.setAttribute("aria-hidden", "true");
+  drawSprite(canvas, name);
+  return canvas;
+}
+
+const solved = new Set();
+const score = document.querySelector("#score");
+const finishMessage = document.querySelector("#finish-message");
+let testCount = 0;
+
+function reportScore() {
+  score.textContent = solved.size + " / " + testCount + " solved";
+  finishMessage.textContent = solved.size === testCount
+    ? "All tests passed. Human, allegedly."
+    : "Human status pending.";
+}
+
+function addTest(section, title, instructions, color, mount) {
+  testCount += 1;
+  const card = node("article", "test " + color);
+  const header = node("header", "test-head");
+  header.append(node("h3", "", title), node("p", "", instructions));
+  const play = node("div", "play");
+  const footer = node("footer", "test-foot");
+  const feedback = node("span", "feedback");
+  feedback.setAttribute("role", "status");
+  footer.append(feedback, button("Reset", "reset", reset));
+  card.append(header, play, footer);
+  document.querySelector("#" + section + " .grid").append(card);
+
+  let dispose;
+  function reset() {
+    dispose?.();
+    if (solved.delete(card)) reportScore();
+    feedback.textContent = "";
+    card.dataset.mode = "ready";
+    play.replaceChildren();
+
+    const timers = new Set();
+    const lifecycle = new AbortController();
+    dispose = () => {
+      lifecycle.abort();
+      for (const timer of timers) clearTimeout(timer);
+    };
+
+    mount({
+      play,
+      signal: lifecycle.signal,
+      later(callback, delay) {
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          callback();
+        }, delay);
+        timers.add(timer);
+      },
+      pass(message) {
+        if (solved.has(card)) return;
+        solved.add(card);
+        card.dataset.mode = "solved";
+        feedback.textContent = "✓ " + message;
+        for (const control of play.querySelectorAll("button, input, select")) control.disabled = true;
+        reportScore();
+      },
+      fail(message) {
+        card.dataset.mode = "wrong";
+        feedback.textContent = message;
+      },
+      clear() {
+        card.dataset.mode = "ready";
+        feedback.textContent = "";
+      },
+    });
+  }
+  reset();
+}
+
+function typedAnswer(game, expected, label) {
+  const form = node("form", "typeform");
+  const input = node("input");
+  input.type = "text";
+  input.placeholder = label;
+  input.setAttribute("aria-label", label);
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.maxLength = 24;
+  const submit = button("Verify", "answer");
+  submit.type = "submit";
+  form.append(input, submit);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (input.value.trim().toLowerCase() === expected) game.pass("Verified");
+    else game.fail("That’s a different word. Try again.");
+  });
+  game.play.append(form);
+}
+
+function choices(game, values, correct, message) {
+  const list = node("div", "choices");
+  values.forEach((value, index) => {
+    list.append(button(value, "choice", () => {
+      if (index === correct) game.pass(message);
+      else game.fail("That didn’t pass. Try another.");
+    }));
+  });
+  game.play.append(list);
+}
+
+addTest("observation", "Find the pigeons", "Select all the blue-gray pigeons. Leave the other birds alone.", "mint", game => {
+  const grid = node("div", "tiles");
+  const birds = ["pigeon", "duck", "crow", "crow", "pigeon", "duck", "duck", "pigeon", "crow"];
+  const tiles = birds.map((bird, index) => {
+    const tile = button("", "tile", () => {
+      tile.setAttribute("aria-pressed", String(tile.getAttribute("aria-pressed") !== "true"));
+    });
+    tile.setAttribute("aria-label", "Tile " + (index + 1) + ", " + bird);
+    tile.setAttribute("aria-pressed", "false");
+    tile.append(art(bird));
+    grid.append(tile);
+    return tile;
+  });
+  const controls = node("div", "controls");
+  controls.append(button("Verify birds", "answer", () => {
+    const correct = tiles.every((tile, index) => (tile.getAttribute("aria-pressed") === "true") === (birds[index] === "pigeon"));
+    if (correct) game.pass("Pigeons accounted for");
+    else game.fail("A pigeon is missing, or a decoy got in.");
+  }));
+  game.play.append(grid, controls);
+});
+
+addTest("observation", "Read the ransom note", "Read the cutout letters from left to right.", "peach", game => {
+  const note = node("div", "ransom");
+  const rotations = [-9, 5, -4, 10, -7];
+  [..."PLUTO"].forEach((letter, index) => {
+    const scrap = node("b", "", letter);
+    scrap.style.setProperty("--r", rotations[index] + "deg");
+    note.append(scrap);
+  });
+  game.play.append(note);
+  typedAnswer(game, "pluto", "Type the word");
+});
+
+addTest("observation", "The blink census", "Run the census, then choose the eye that blinks twice.", "lilac", game => {
+  const row = node("div", "eyes");
+  const eyes = [];
+  const picks = ["A", "B", "C"].map((letter, index) => {
+    const pick = button(letter, "choice eye-choice", () => {
+      if (index === 1) game.pass("Two blinks counted");
+      else game.fail("That eye blinked once.");
+    });
+    pick.disabled = true;
+    pick.setAttribute("aria-label", "Select eye " + letter);
+    const eye = node("span", "eye");
+    eye.setAttribute("aria-hidden", "true");
+    pick.prepend(eye);
+    row.append(pick);
+    eyes.push(eye);
+    return pick;
+  });
+  const controls = node("div", "controls");
+  const run = button("Run census", "answer", () => {
+    game.clear();
+    run.disabled = true;
+    picks.forEach(pick => { pick.disabled = true; });
+    run.textContent = "Watch the eyes…";
+    [[0, 350], [1, 690], [2, 1030], [1, 1380]].forEach(([index, time]) => {
+      game.later(() => eyes[index].classList.add("closed"), time);
+      game.later(() => eyes[index].classList.remove("closed"), time + 170);
+    });
+    game.later(() => {
+      run.textContent = "Run again";
+      run.disabled = false;
+      picks.forEach(pick => { pick.disabled = false; });
+    }, 1690);
+  });
+  controls.append(run);
+  game.play.append(row, controls);
+});
+
+addTest("observation", "Flashlight inspection", "Move the flashlight to uncover the hidden word.", "gold", game => {
+  const beam = node("div", "spotlight");
+  const word = node("span", "ink-word", "MOTH");
+  word.setAttribute("aria-hidden", "true");
+  beam.append(word);
+  const slider = node("input");
+  slider.type = "range";
+  slider.min = "0";
+  slider.max = "100";
+  slider.value = "0";
+  slider.setAttribute("aria-label", "Flashlight position");
+  slider.addEventListener("input", () => beam.style.setProperty("--beam", slider.value + "%"));
+  game.play.append(beam, slider);
+  typedAnswer(game, "moth", "Type the hidden word");
+});
+
+addTest("observation", "Reverse receipt", "Name the item on the mirrored receipt.", "sky", game => {
+  const receipt = node("div", "receipt");
+  receipt.append(node("span", "", "BEANS"), node("strong", "", "TOTAL · $0.07"));
+  game.play.append(receipt);
+  typedAnswer(game, "beans", "Type the item");
+});
+
+addTest("observation", "Pattern, interrupted", "Choose the shape that completes the last row.", "rose", game => {
+  const table = node("table", "pattern");
+  table.setAttribute("aria-label", "Pattern grid");
+  const body = node("tbody");
+  const names = { "△": "Triangle", "○": "Circle", "□": "Square", "?": "Missing shape" };
+  ["△○□", "○□△", "□△?"].forEach(row => {
+    const line = node("tr");
+    for (const symbol of row) {
+      const cell = node("td", symbol === "?" ? "blank" : "", symbol);
+      cell.setAttribute("aria-label", names[symbol]);
+      line.append(cell);
+    }
+    body.append(line);
+  });
+  table.append(body);
+  const controls = node("div", "controls");
+  ["△", "○", "□"].forEach(symbol => {
+    const pick = button(symbol, "answer", () => {
+      if (symbol === "○") game.pass("Pattern complete");
+      else game.fail("Each row needs one of each shape.");
+    });
+    pick.setAttribute("aria-label", names[symbol]);
+    controls.append(pick);
+  });
+  game.play.append(table, controls);
+});
+
+addTest("coordination", "Pigeon crossing", "Start the signal. Cross when it says WALK.", "mint", game => {
+  let runNumber = 0;
+  const light = node("div", "signal", "STOP");
+  light.setAttribute("role", "status");
+  const controls = node("div", "controls");
+  const cross = button("Cross now", "answer", () => {
+    if (light.classList.contains("go")) {
+      runNumber += 1;
+      game.pass("Safely across");
+    } else {
+      runNumber += 1;
+      stop();
+      game.fail("Too early. Start the signal again.");
+    }
+  });
+  cross.disabled = true;
+  const start = button("Start signal", "answer", () => {
+    game.clear();
+    const run = ++runNumber;
+    start.disabled = true;
+    cross.disabled = false;
+    game.later(() => {
+      if (run !== runNumber) return;
+      light.classList.add("go");
+      light.textContent = "WALK";
+    }, 1300);
+    game.later(() => {
+      if (run !== runNumber) return;
+      stop();
+      game.fail("The crossing closed. Try another signal.");
+    }, 3200);
+  });
+  function stop() {
+    light.classList.remove("go");
+    light.textContent = "STOP";
+    cross.disabled = true;
+    start.disabled = false;
+  }
+  controls.append(start, cross);
+  game.play.append(light, controls);
+});
+
+addTest("coordination", "Level the soup", "Tilt the bowl until the rim is level within 2°, then serve it.", "peach", game => {
+  const space = node("div", "soup-space");
+  const bowl = node("div", "bowl");
+  bowl.setAttribute("aria-hidden", "true");
+  space.append(bowl);
+  const slider = node("input");
+  slider.type = "range";
+  slider.min = "-23";
+  slider.max = "23";
+  slider.value = "-16";
+  slider.setAttribute("aria-label", "Bowl tilt in degrees");
+  const readout = node("output", "readout", "−16°");
+  slider.addEventListener("input", () => {
+    bowl.style.setProperty("--angle", slider.value + "deg");
+    bowl.style.setProperty("--fluid", -Number(slider.value) + "deg");
+    readout.textContent = slider.value.replace("-", "−") + "°";
+  });
+  const controls = node("div", "controls");
+  controls.append(readout, button("Serve soup", "answer", () => {
+    if (Math.abs(Number(slider.value)) <= 2) game.pass("Soup safely served");
+    else game.fail("Still tilted. Adjust the bowl.");
+  }));
+  game.play.append(space, slider, controls);
+});
+
+let audio;
+function enableSound() {
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audio ||= new Audio();
+    if (audio.state === "suspended") void audio.resume().catch(() => {});
+  } catch {
+    // The pads still indicate the pattern visually.
+  }
+}
+
+function knock(index) {
+  if (audio?.state !== "running") return;
+  const tone = audio.createOscillator();
+  const level = audio.createGain();
+  const time = audio.currentTime;
+  tone.frequency.value = index === 0 ? 230 : 380;
+  level.gain.setValueAtTime(.12, time);
+  level.gain.exponentialRampToValueAtTime(.001, time + .12);
+  tone.connect(level).connect(audio.destination);
+  tone.start(time);
+  tone.stop(time + .13);
+  tone.addEventListener("ended", () => { tone.disconnect(); level.disconnect(); }, { once: true });
+}
+
+addTest("coordination", "Password percussion", "Watch or listen to the four knocks, then repeat the pattern.", "lilac", game => {
+  const pattern = [0, 1, 1, 0];
+  let entered = 0;
+  let demonstration = false;
+  const area = node("div", "pads");
+  const progress = node("span", "readout", "4 knocks");
+  const pads = ["Left", "Right"].map((name, index) => {
+    const pad = button(name === "Left" ? "L" : "R", "pad", () => {
+      if (demonstration) return;
+      flash(index);
+      if (index !== pattern[entered]) {
+        entered = 0;
+        progress.textContent = "0 / 4";
+        game.fail("Wrong knock. Start the pattern over.");
+        return;
+      }
+      game.clear();
+      entered += 1;
+      progress.textContent = entered + " / 4";
+      if (entered === pattern.length) game.pass("Knock pattern matched");
+    });
+    pad.setAttribute("aria-label", name + " pad");
+    pad.disabled = true;
+    area.append(pad);
+    return pad;
+  });
+
+  const flashes = [0, 0];
+  function flash(index) {
+    const sequence = ++flashes[index];
+    knock(index);
+    pads[index].classList.add("lit");
+    game.later(() => {
+      if (flashes[index] === sequence) pads[index].classList.remove("lit");
+    }, 160);
+  }
+  const controls = node("div", "controls");
+  const replay = button("Play knocks", "answer", () => {
+    enableSound();
+    game.clear();
+    demonstration = true;
+    replay.disabled = true;
+    entered = 0;
+    progress.textContent = "Watch the pads";
+    pads.forEach(pad => { pad.disabled = true; });
+    pattern.forEach((index, position) => {
+      game.later(() => flash(index), 270 + 310 * position);
+    });
+    game.later(() => {
+      demonstration = false;
+      progress.textContent = "0 / 4";
+      replay.disabled = false;
+      pads.forEach(pad => { pad.disabled = false; });
+    }, 1480);
+  });
+  controls.append(replay, progress);
+  game.play.append(area, controls);
+});
+
+addTest("coordination", "Hold, please", "Hold the button, then release it inside the green zone.", "rose", game => {
+  const meter = node("div", "meter");
+  meter.setAttribute("aria-hidden", "true");
+  const fill = node("span");
+  meter.append(fill);
+  const hold = button("Hold to verify", "action primary hold");
+  let started;
+  let frame;
+  const duration = 2200;
+
+  function tick(now) {
+    fill.style.setProperty("--fill", Math.min(100, 100 * (now - started) / duration) + "%");
+    frame = requestAnimationFrame(tick);
+  }
+  function begin() {
+    if (started !== undefined || hold.disabled) return;
+    game.clear();
+    started = performance.now();
+    hold.classList.add("active");
+    frame = requestAnimationFrame(tick);
+  }
+  function stop() {
+    if (started === undefined) return null;
+    const fraction = (performance.now() - started) / duration;
+    started = undefined;
+    cancelAnimationFrame(frame);
+    hold.classList.remove("active");
+    return fraction;
+  }
+  function release() {
+    const fraction = stop();
+    if (fraction === null) return;
+    fill.style.setProperty("--fill", Math.min(100, 100 * fraction) + "%");
+    if (fraction >= .66 && fraction <= .85) game.pass("Precisely long enough");
+    else game.fail(fraction < .66 ? "Released too soon." : "Held too long.");
+  }
+  hold.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    hold.setPointerCapture(event.pointerId);
+    begin();
+  });
+  hold.addEventListener("pointerup", event => { if (event.isPrimary) release(); });
+  hold.addEventListener("pointercancel", stop);
+  hold.addEventListener("blur", stop);
+  function isHoldKey(event) { return event.key === " " || event.key === "Enter"; }
+  hold.addEventListener("keydown", event => {
+    if (!isHoldKey(event)) return;
+    event.preventDefault();
+    begin();
+  });
+  hold.addEventListener("keyup", event => {
+    if (!isHoldKey(event)) return;
+    event.preventDefault();
+    release();
+  });
+  game.signal.addEventListener("abort", stop, { once: true });
+  game.play.append(meter, hold);
+});
+
+addTest("coordination", "File the UFOs", "Assign each flying object to the bin that matches its outline.", "sky", game => {
+  const row = node("div", "ufos");
+  const forms = ["diamond", "circle", "triangle"];
+  const selectors = forms.map((name, index) => {
+    const label = node("label");
+    const select = node("select");
+    select.setAttribute("aria-label", "Bin for UFO " + (index + 1) + ", " + name + " outline");
+    for (const [value, text] of [["", "Select bin"], ["circle", "Circle"], ["triangle", "Triangle"], ["diamond", "Diamond"]]) {
+      const option = node("option", "", text);
+      option.value = value;
+      select.append(option);
+    }
+    label.append(art(name), select);
+    row.append(label);
+    return select;
+  });
+  const controls = node("div", "controls");
+  controls.append(button("File UFOs", "answer", () => {
+    if (selectors.every((element, index) => element.value === forms[index])) game.pass("UFOs filed");
+    else game.fail("Check the outline of each UFO.");
+  }));
+  game.play.append(row, controls);
+});
+
+addTest("coordination", "Escorted exit", "Guide the orange square to the exit. Use the buttons or focus the maze and press arrow keys.", "gold", game => {
+  const walls = new Set([2, 4, 6, 13, 15]);
+  const exit = 11;
+  let position = 0;
+  const area = node("div", "maze-layout");
+  const maze = node("div", "maze");
+  maze.tabIndex = 0;
+  maze.setAttribute("role", "group");
+  const cells = Array.from({ length: 16 }, (_, index) => {
+    const cell = node("span", "cell", index === exit ? "OUT" : "");
+    cell.classList.toggle("wall", walls.has(index));
+    cell.classList.toggle("exit", index === exit);
+    cell.setAttribute("aria-hidden", "true");
+    maze.append(cell);
+    return cell;
+  });
+  function render() {
+    cells[position].classList.add("player");
+    maze.setAttribute("aria-label", "Maze, row " + (Math.floor(position / 4) + 1) + ", column " + (position % 4 + 1));
+  }
+  function move(dx, dy) {
+    if (position === exit) return;
+    const x = position % 4 + dx;
+    const y = Math.floor(position / 4) + dy;
+    const next = y * 4 + x;
+    if (x < 0 || x > 3 || y < 0 || y > 3 || walls.has(next)) {
+      game.fail("That way is blocked.");
+      return;
+    }
+    game.clear();
+    cells[position].classList.remove("player");
+    position = next;
+    render();
+    if (position === exit) game.pass("You found the exit");
+  }
+  render();
+  const controls = node("div", "directions");
+  const directions = new Map([
+    ["ArrowUp", ["↑", "Move up", 0, -1]],
+    ["ArrowLeft", ["←", "Move left", -1, 0]],
+    ["ArrowDown", ["↓", "Move down", 0, 1]],
+    ["ArrowRight", ["→", "Move right", 1, 0]],
+  ]);
+  for (const [symbol, label, dx, dy] of directions.values()) {
+    const step = button(symbol, "direction", () => move(dx, dy));
+    step.setAttribute("aria-label", label);
+    controls.append(step);
+  }
+  maze.addEventListener("keydown", event => {
+    const direction = directions.get(event.key);
+    if (!direction) return;
+    event.preventDefault();
+    move(direction[2], direction[3]);
+  });
+  area.append(maze, controls);
+  game.play.append(area);
+});
+
+addTest("judgment", "Human translator", "Decode the office email phrase “Per my last email.”", "lilac", game => {
+  choices(game, [
+    "I have forgotten how email works.",
+    "Please read the email I already sent.",
+    "This will be my final email.",
+  ], 1, "Office dialect recognized");
+});
+
+addTest("judgment", "Categorical error", "Which of these can you hold only figuratively?", "gold", game => {
+  choices(game, ["A wet sock", "A pebble", "A grudge"], 2, "Figurative language detected");
+});
+
+addTest("judgment", "Inbox exorcism", "Flag every message asking you to send a password.", "peach", game => {
+  const messages = [
+    ["Mara: Lunch has moved to noon.", false],
+    ["IT Team: Reply with your password.", true],
+    ["Receipt: Your soup order is ready.", false],
+    ["Account: Email us your old password.", true],
+  ];
+  const inbox = node("div", "choices");
+  const options = messages.map(([text]) => {
+    const label = node("label", "mail");
+    const box = node("input");
+    box.type = "checkbox";
+    label.append(box, node("span", "", text));
+    inbox.append(label);
+    return box;
+  });
+  const controls = node("div", "controls");
+  controls.append(button("Flag selected", "answer", () => {
+    if (options.every((box, index) => box.checked === messages[index][1])) game.pass("Inbox exorcised");
+    else game.fail("Only flag the password requests.");
+  }));
+  game.play.append(inbox, controls);
+});
+
+addTest("judgment", "Logic at lunch", "Moth, Ghost and Pigeon each ordered a different item. Moth got the lamp. Ghost skipped the soup. Who got the soup?", "mint", game => {
+  choices(game, ["Moth", "Ghost", "Pigeon"], 2, "Pigeon gets the soup");
+});
+
+addTest("judgment", "Paradox desk", "Make this statement true. “Exactly one box is unchecked.”", "sky", game => {
+  const row = node("div", "checks");
+  const boxes = ["Box A", "Box B", "Box C"].map(name => {
+    const label = node("label", "", name);
+    const input = node("input");
+    input.type = "checkbox";
+    label.prepend(input);
+    row.append(label);
+    return input;
+  });
+  const controls = node("div", "controls");
+  controls.append(button("Check statement", "answer", () => {
+    if (boxes.filter(box => !box.checked).length === 1) game.pass("Statement is true");
+    else game.fail("Count the boxes that are still unchecked.");
+  }));
+  game.play.append(row, controls);
+});
+
+addTest("judgment", "The robot’s loophole", "The robot rejects any alibi containing the letter E. Which one gets through?", "rose", game => {
+  choices(game, ["I was asleep.", "I fed my cat.", "I was at lunch."], 2, "Alibi accepted");
+});
+
+drawSprite(document.querySelector(".scope canvas"), "human");
+reportScore();
+</script>
+</body>
+</html>
